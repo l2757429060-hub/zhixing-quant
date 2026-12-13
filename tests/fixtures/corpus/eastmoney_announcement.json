@@ -1,0 +1,22 @@
+{
+  "data": {
+    "list": [
+      {
+        "art_code": "AN202612051832410440",
+        "codes": [{"ann_type": "INV", "short_name": "示例股份", "stock_code": "300218"}],
+        "columns": [{"column_code": "050003", "column_name": "业绩预告"}],
+        "display_time": "2026-12-05 14:21:12:974",
+        "title": "示例股份:2026年度业绩预告",
+        "title_ch": "示例股份:2026年度业绩预告"
+      },
+      {
+        "art_code": "AN202612051832410441",
+        "codes": [{"ann_type": "INV", "short_name": "示例科技", "stock_code": "300002"}],
+        "columns": [{"column_code": "050001", "column_name": "调研活动"}],
+        "display_time": "2026-12-05 13:00:00:000",
+        "title": "示例科技:投资者关系活动记录表",
+        "title_ch": "示例科技:投资者关系活动记录表"
+      }
+    ]
+  }
+}

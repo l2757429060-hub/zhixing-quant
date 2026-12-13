@@ -1,0 +1,19 @@
+# .gitattributes — 行尾钉死，消除「bad interpreter」这一类静默故障
+#
+# 起因：Windows 上 core.autocrlf 会把 *.sh 检出成 CRLF，一旦在 Git Bash / WSL / Linux
+# 里执行就报 `bad interpreter: /bin/bash^M`；反过来 *.bat 被存成 LF，cmd.exe 解析
+# goto / 标签会出错。2026-12-06 实测本仓库 quant.sh、swarm/*.sh 在工作区已经是 CRLF。
+#
+# 刻意不用 `* text=auto`：那会让整库在下次 add 时全量重写行尾，把别人的在途改动一起
+# 卷进提交（当天并发 tick 已经踩过索引混写的坑）。这里只按扩展名逐类钉死。
+#
+# *.ps1 暂不纳入：PowerShell 读 LF 没有问题，而现有 10 个 .ps1 全是 LF，
+# 钉成 crlf 会立刻产生一批「内容没变但状态变脏」的文件，干扰并发提交。
+*.sh   text eol=lf
+*.bash text eol=lf
+*.bat  text eol=crlf
+*.cmd  text eol=crlf
+
+# ops/win/ 下的出厂脚本要求字节保真：UTF-8 BOM 是它能被 PowerShell 5.1 解析的前提
+# （2026-12-07 q-116：无 BOM 的 UTF-8 + 中文全角标点会让 5.1 整文件解析失败，任务 rc=1）
+ops/win/*.ps1 -text

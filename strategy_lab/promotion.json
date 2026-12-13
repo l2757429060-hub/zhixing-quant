@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "items": {
+    "e01_score_ema": {
+      "exp": "e01_score_ema",
+      "stage": "lab",
+      "created_at": "2026-12-06T23:49:41",
+      "history": [
+        {
+          "at": "2026-12-06T23:49:41",
+          "stage": "lab",
+          "reason": "sync 自动登记"
+        }
+      ],
+      "metrics": {},
+      "evidence": []
+    }
+  }
+}

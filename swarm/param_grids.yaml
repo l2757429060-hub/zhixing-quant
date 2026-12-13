@@ -1,0 +1,161 @@
+BowlReboundStrategy:
+  combined:
+    M:
+      description: 倍量回溯天数
+      values:
+      - 20
+      - 30
+      - 40
+      - 60
+    N:
+      description: 量比阈值
+      values:
+      - 1.5
+      - 2.0
+      - 2.5
+      - 3.0
+    hold_days:
+      description: 持仓天数
+      values:
+      - 5
+      - 10
+      - 15
+      - 20
+    stop_loss:
+      description: 止损线
+      values:
+      - -0.03
+      - -0.05
+      - -0.08
+      - -0.1
+    take_profit:
+      description: 止盈线
+      values:
+      - 0.1
+      - 0.15
+      - 0.2
+      - 0.25
+  description: 碗口反弹策略 B1
+  entry:
+    J_VAL:
+      description: J值低位阈值 (中性)
+      values:
+      - 5
+      - 8
+      - 10
+      - 12
+      - 15
+      - 20
+    M:
+      description: 倍量回溯天数
+      values:
+      - 20
+      - 30
+      - 40
+      - 60
+    N:
+      description: 量比阈值
+      values:
+      - 1.5
+      - 2.0
+      - 2.5
+      - 3.0
+    duokong_pct:
+      description: 碗底下沿容差% (中性)
+      values:
+      - 3
+      - 5
+      - 7
+      - 10
+    short_pct:
+      description: 碗口上沿容差% (中性)
+      values:
+      - 2
+      - 3
+      - 4
+      - 5
+  exit:
+    dynamic_exit:
+      description: 动态离场(中性)
+      values:
+      - 0
+      - 1
+    hold_days:
+      description: 持仓天数
+      values:
+      - 5
+      - 10
+      - 15
+      - 20
+    stop_loss:
+      description: 止损线
+      values:
+      - -0.03
+      - -0.05
+      - -0.08
+      - -0.1
+    take_profit:
+      description: 止盈线
+      values:
+      - 0.1
+      - 0.15
+      - 0.2
+      - 0.25
+  features:
+    category_filter: false
+    j_check: true
+    macd_filter: true
+    max_vol_filter: false
+    trend_check: true
+    volume_surge: true
+  industry:
+    max_industry_pct:
+      description: 单行业仓位上限
+      values:
+      - 0.2
+      - 0.3
+      - 0.4
+      - 1.0
+  macd_period:
+    macd_fast:
+      description: MACD快线
+      values:
+      - 10
+      - 12
+      - 14
+    macd_signal:
+      description: MACD信号线
+      values:
+      - 7
+      - 9
+      - 11
+    macd_slow:
+      description: MACD慢线
+      values:
+      - 22
+      - 26
+      - 30
+  position:
+    max_positions:
+      description: 最大同时持仓数
+      values:
+      - 5
+      - 8
+      - 10
+      - 12
+    position_size:
+      description: 单笔仓位占比
+      values:
+      - 0.05
+      - 0.08
+      - 0.1
+      - 0.15
+  shrink_days:
+    prior_shrink_days:
+      description: 倍量前缩量确认天数
+      values:
+      - 3
+      - 5
+      - 7
+      - 10
+      - 15

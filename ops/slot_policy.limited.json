@@ -1,0 +1,26 @@
+{
+  "version": 2,
+  "max_parallel": 2,
+  "lanes": {
+    "orchestrate": 1,
+    "research": 1,
+    "ops": 0,
+    "data": 0,
+    "audit": 0,
+    "docs": 0
+  },
+  "elastic": 0,
+  "elastic_priority": [
+    "research"
+  ],
+  "elastic_default": "research",
+  "orchestrate_hold_timeout_s": 3600,
+  "round_max_duration_s": 3600,
+  "round_close_timeout_s": 7200,
+  "require_goal_review": true,
+  "submit_sla_min": 30,
+  "submit_urgent_min": 20,
+  "drain_timeout_s": 900,
+  "start_timeout_s": 120,
+  "note": "临时限流避险：2 路（1 orchestrate + 1 research）。平台 710022004 限流解除后恢复 slot_policy.json。"
+}

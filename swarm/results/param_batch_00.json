@@ -1,0 +1,94 @@
+{
+  "batch_id": 0,
+  "strategy": "BowlReboundStrategy",
+  "scan_group": "shrink_days",
+  "combo_count": 5,
+  "elapsed_minutes": 5.6,
+  "errors": [],
+  "results": [
+    {
+      "sharpe": 0.67,
+      "return_pct": 10.23,
+      "trades": 241,
+      "max_drawdown": "-13.37%",
+      "oos_sharpe": 7.87,
+      "oos_return_pct": 10.01,
+      "params": {
+        "prior_shrink_days": 3
+      },
+      "hold_days": 20,
+      "take_profit": 0.15,
+      "stop_loss": -0.05
+    },
+    {
+      "sharpe": 1.01,
+      "return_pct": 17.33,
+      "trades": 242,
+      "max_drawdown": "-12.48%",
+      "oos_sharpe": 8.81,
+      "oos_return_pct": 11.47,
+      "params": {
+        "prior_shrink_days": 5
+      },
+      "hold_days": 20,
+      "take_profit": 0.15,
+      "stop_loss": -0.05
+    },
+    {
+      "sharpe": 0.82,
+      "return_pct": 13.27,
+      "trades": 247,
+      "max_drawdown": "-12.95%",
+      "oos_sharpe": 7.01,
+      "oos_return_pct": 9.91,
+      "params": {
+        "prior_shrink_days": 7
+      },
+      "hold_days": 20,
+      "take_profit": 0.15,
+      "stop_loss": -0.05
+    },
+    {
+      "sharpe": 0.59,
+      "return_pct": 8.85,
+      "trades": 240,
+      "max_drawdown": "-12.49%",
+      "oos_sharpe": 7.0,
+      "oos_return_pct": 9.8,
+      "params": {
+        "prior_shrink_days": 10
+      },
+      "hold_days": 20,
+      "take_profit": 0.15,
+      "stop_loss": -0.05
+    },
+    {
+      "sharpe": 0.89,
+      "return_pct": 14.49,
+      "trades": 239,
+      "max_drawdown": "-10.83%",
+      "oos_sharpe": 7.0,
+      "oos_return_pct": 9.8,
+      "params": {
+        "prior_shrink_days": 15
+      },
+      "hold_days": 20,
+      "take_profit": 0.15,
+      "stop_loss": -0.05
+    }
+  ],
+  "engine_params": {
+    "initial_cash": 1000000,
+    "max_positions": 10,
+    "position_size": 0.1,
+    "hold_days": 20,
+    "take_profit": 0.15,
+    "stop_loss": -0.05
+  },
+  "date_range": {
+    "start": "2024-01-01",
+    "end": "2025-05-14",
+    "oos_start": "2025-01-01"
+  },
+  "stock_count": 120
+}

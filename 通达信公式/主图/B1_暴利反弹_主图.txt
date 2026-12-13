@@ -1,0 +1,102 @@
+{═══════════════════════════════════════════════}
+{ B1 暴利反弹策略 — 通达信主图公式            }
+{ 基于 Z哥战法体系 · 碗口反弹策略              }
+{ 全组合参数扫描验证: Sharpe +1.90  M=20 N=3.0  }
+{═══════════════════════════════════════════════}
+
+{ ── 知行双线 ── }
+SHORT_RAW := EMA(EMA(CLOSE, 10), 10);
+BB_RAW := (MA(CLOSE, 14) + MA(CLOSE, 28) + MA(CLOSE, 57) + MA(CLOSE, 114)) / 4;
+SHORT_TREND := EMA(SHORT_RAW, 3);
+BULL_BEAR := EMA(BB_RAW, 2);
+
+{ ── 碗口位置 ── }
+IN_BOWL := CLOSE >= BB_RAW AND CLOSE <= SHORT_RAW;
+NEAR_DUOKONG := CLOSE >= BB_RAW AND CLOSE <= BB_RAW * 1.05;
+NEAR_SHORT := CLOSE <= SHORT_RAW AND CLOSE >= SHORT_RAW * 0.97;
+BOWL_ZONE := IN_BOWL OR NEAR_DUOKONG OR NEAR_SHORT;
+
+{ ── 成交量 ── }
+VOL_RATIO := VOL / REF(VOL, 1);
+KEY_CANDLE := VOL_RATIO >= 3 AND CLOSE > OPEN AND VOL >= REF(MA(VOL, 5), 1) * 1.5;
+HAS_KEY := EXIST(KEY_CANDLE, 20);  { 全组合最优: M=20 N=3.0 }
+
+{ ── KDJ ── }
+RSV := (CLOSE - LLV(LOW, 9)) / (HHV(HIGH, 9) - LLV(LOW, 9)) * 100;
+K_VAL := SMA(RSV, 3, 1);
+D_VAL := SMA(K_VAL, 3, 1);
+J_VAL := 3 * K_VAL - 2 * D_VAL;
+
+{ ── MACD ── }
+DIF := EMA(CLOSE, 12) - EMA(CLOSE, 26);
+DEA := EMA(DIF, 9);
+
+{ ── 辅助判断 ── }
+K_GOLDEN := CROSS(K_VAL, D_VAL) OR REF(CROSS(K_VAL, D_VAL), 1) OR REF(CROSS(K_VAL, D_VAL), 2);
+J_TURNING := J_VAL > REF(J_VAL, 1) OR REF(J_VAL > REF(J_VAL, 1), 1) OR REF(J_VAL > REF(J_VAL, 1), 2);
+DIF_DECLINE := DIF < REF(DIF, 1) AND REF(DIF, 1) < REF(DIF, 2);
+DIF_FADE := DIF < HHV(DIF, 20) * 0.3 AND HHV(DIF, 20) > 0.5;
+DIF_DANGER := DIF_DECLINE AND DIF_FADE AND DIF < 0 AND J_VAL > 0;
+
+{ ── MACD分级 ── }
+MACD_BULL := DIF > 0;
+MACD_DEEP := DIF < 0 AND J_VAL < -10 AND IN_BOWL;
+MACD_CAUTIOUS := DIF < 0 AND J_VAL < 10 AND K_GOLDEN;
+MACD_VETO := DIF < 0 AND J_VAL > 20;
+
+{ ── B1买卖信号 ── }
+B1_BUY := BOWL_ZONE AND HAS_KEY
+          AND (MACD_BULL OR MACD_DEEP OR MACD_CAUTIOUS)
+          AND NOT(MACD_VETO) AND NOT(DIF_DANGER);
+
+B1_ULTRA := B1_BUY AND DIF > 0 AND DEA > 0 AND CROSS(K_VAL, D_VAL)
+            AND COUNT(CROSS(DIF, DEA), BARSLAST(CROSS(DEA, 0))) >= 2;
+B1_STRONG := B1_BUY AND MACD_BULL AND K_GOLDEN AND J_TURNING;
+B1_STD := B1_BUY AND NOT(B1_STRONG) AND NOT(B1_ULTRA);
+
+B1_SELL := CROSS(BULL_BEAR, CLOSE) OR CROSS(SHORT_TREND, CLOSE);
+B1_ALERT := DIF_DECLINE AND DIF_FADE AND DIF < 0 AND NOT(B1_SELL);
+
+{ ═══════════════════════════════════════════ }
+{              图形绘制                       }
+{ ═══════════════════════════════════════════ }
+
+{ —— 知行双线 —— }
+短期: SHORT_TREND, COLORRED, LINETHICK2;
+多空: BULL_BEAR, COLOR008000, LINETHICK2;
+
+{ 碗口区间背景 }
+STICKLINE(BOWL_ZONE, HIGH, LOW, 0, 0), COLORYELLOW;
+
+{ 倍量标记 }
+DRAWICON(KEY_CANDLE, HIGH, 1);
+
+{ ═══════════════════════════════════════════ }
+{       信号柱 — 60日最低价下方 (互斥优先级)   }
+{ ═══════════════════════════════════════════ }
+BASE := LLV(LOW, 60);
+SIG_HI := BASE * 0.98;
+SIG_LO := BASE * 0.92;
+
+{ 卖出: 绿柱 (最高优先级) }
+STICKLINE(B1_SELL, SIG_HI, SIG_LO, 4, 0), COLORGREEN;
+
+{ 零上二金: 紫柱 }
+STICKLINE(B1_ULTRA AND NOT(B1_SELL), SIG_HI, SIG_LO, 4, 0), COLORMAGENTA;
+
+{ B1强买: 红柱 }
+STICKLINE(B1_STRONG AND NOT(B1_SELL) AND NOT(B1_ULTRA), SIG_HI, SIG_LO, 4, 0), COLORRED;
+
+{ B1买入: 蓝柱 }
+STICKLINE(B1_STD AND NOT(B1_SELL) AND NOT(B1_ULTRA) AND NOT(B1_STRONG), SIG_HI, SIG_LO, 4, 0), COLOR0080FF;
+
+{ 预警: 橙柱 }
+STICKLINE(B1_ALERT AND NOT(B1_SELL) AND NOT(B1_ULTRA) AND NOT(B1_STRONG) AND NOT(B1_STD), SIG_HI, SIG_LO, 4, 0), COLORFF9150;
+
+{ ── 图例 (左上) ── }
+DRAWTEXT_FIX(ISLASTBAR, 0.00, 0.00, 0, '▓ 零上二金'), COLORMAGENTA;
+DRAWTEXT_FIX(ISLASTBAR, 0.00, 0.05, 0, '▓ B1强买'), COLORRED;
+DRAWTEXT_FIX(ISLASTBAR, 0.00, 0.10, 0, '▓ B1买入'), COLOR0080FF;
+DRAWTEXT_FIX(ISLASTBAR, 0.00, 0.15, 0, '▓ 卖出'), COLORGREEN;
+DRAWTEXT_FIX(ISLASTBAR, 0.00, 0.20, 0, '▓ 预警'), COLORFF9150;
+DRAWTEXT_FIX(ISLASTBAR, 0.00, 0.25, 0, '△ 倍量 | ▓ 碗口'), COLORYELLOW;

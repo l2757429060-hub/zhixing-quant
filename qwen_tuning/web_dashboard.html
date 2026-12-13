@@ -1,0 +1,1318 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qwen 分时自训练 · 实时看板</title>
+<style>
+  :root{
+    --bg:#0b1020; --panel:#141b2d; --panel2:#1b2438; --text:#e7ecf7;
+    --muted:#8c9ab3; --line:#28344d; --accent:#6ea8fe; --good:#4ade80;
+    --bad:#fb7185; --warn:#fbbf24;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 700px at 20% -10%,#172447 0%,var(--bg) 55%);color:var(--text);
+       font:14px/1.5 "Segoe UI","Microsoft YaHei",system-ui,sans-serif;min-height:100vh}
+  .wrap{max-width:1120px;margin:0 auto;padding:26px 20px 40px}
+  header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+  h1{font-size:22px;margin:0;letter-spacing:.5px}
+  .sub{color:var(--muted);font-size:12px;margin-top:6px}
+  .live{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px}
+  .logout{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:8px;
+          padding:6px 10px;font-size:12px;cursor:pointer}
+  .logout:hover{color:var(--text);border-color:var(--accent)}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--good);box-shadow:0 0 0 0 rgba(74,222,128,.7);
+       animation:pulse 1.6s infinite}
+  @keyframes pulse{70%{box-shadow:0 0 0 10px rgba(74,222,128,0)}100%{box-shadow:0 0 0 0 rgba(74,222,128,0)}}
+  .cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
+  .card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);
+        border-radius:14px;padding:14px 16px;min-height:92px}
+  .card .k{color:var(--muted);font-size:11px;letter-spacing:.4px;text-transform:uppercase}
+  .card .v{font-size:20px;font-weight:650;margin-top:8px;overflow-wrap:anywhere}
+  .card .v.small{font-size:13px;font-weight:500;color:var(--muted)}
+  .row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+  .badge{border:1px solid var(--line);border-radius:999px;padding:5px 10px;font-size:12px;color:var(--muted);
+         background:#101728}
+  .badge.good{color:var(--good);border-color:rgba(74,222,128,.35)}
+  .badge.bad{color:var(--bad);border-color:rgba(251,113,133,.35)}
+  .badge.warn{color:var(--warn);border-color:rgba(251,191,36,.35)}
+  .section{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:18px}
+  .head{display:flex;justify-content:space-between;align-items:center;padding:13px 16px;border-bottom:1px solid var(--line)}
+  .head strong{font-size:14px}
+  .head span{color:var(--muted);font-size:12px}
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:10px 12px;text-align:right;border-bottom:1px solid rgba(40,52,77,.55);font-variant-numeric:tabular-nums}
+  th{font-size:11px;color:var(--muted);font-weight:500;text-transform:uppercase;letter-spacing:.4px}
+  td:first-child,th:first-child{text-align:left}
+  td.err{text-align:left;color:var(--bad);max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ok{color:var(--good)} .no{color:var(--bad)}
+  .logs{padding:12px 16px;font:12px/1.7 Consolas,"SFMono-Regular",monospace;color:#aebbd4;
+        white-space:pre-wrap;word-break:break-all;max-height:220px;overflow:auto}
+  .rounds-list{padding:2px 0}
+  .empty{padding:14px 16px;color:var(--muted);font-size:12px}
+  details.rd{border-bottom:1px solid rgba(40,52,77,.55)}
+  details.rd:last-child{border-bottom:none}
+  details.rd>summary{cursor:pointer;padding:11px 16px;display:flex;gap:10px;align-items:center;
+                     flex-wrap:wrap;list-style:none;font-variant-numeric:tabular-nums}
+  details.rd>summary::-webkit-details-marker{display:none}
+  details.rd>summary:hover{background:rgba(110,168,254,.05)}
+  .rd-no{font-weight:650;min-width:72px}
+  .rd-meta{color:var(--muted);font-size:12px}
+  .rd-factors{padding:0 16px 14px}
+  .fx{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;background:#101728}
+  .fx-head{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+  .fx-name{font-weight:600}
+  .fx-dir{color:var(--muted);font-size:12px}
+  .fx-expr{font:12px/1.6 Consolas,"SFMono-Regular",monospace;color:#a9c7ff;
+           word-break:break-all;margin-top:5px}
+  .fx-note{color:var(--muted);font-size:12px;margin-top:5px}
+  .fx-total{color:var(--muted);font-size:12px;margin:8px 0 2px}
+.fx-group{display:flex;align-items:center;gap:8px;margin:12px 0 6px;color:var(--muted);font-size:12px}
+  .fx-group b{color:var(--text);font-weight:600;font-size:12px}
+  .fx-group::after{content:"";flex:1;height:1px;background:rgba(40,52,77,.6)}
+  .ev{color:var(--muted);font-size:12px;margin:2px 0 10px}
+  /* 训练控制台 / 报告存档（新增区块） */
+  .ctl-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;padding:13px 16px}
+  .ctl-field label{display:block;color:var(--muted);font-size:11px;margin-bottom:4px}
+  .ctl-field input{width:100%;background:#101728;border:1px solid var(--line);border-radius:8px;
+    color:var(--text);padding:7px 9px;font:13px Consolas,"SFMono-Regular",monospace}
+  .ctl-actions{display:flex;gap:10px;flex-wrap:wrap;padding:0 16px 13px}
+  .btn{border:1px solid var(--line);background:#101728;color:var(--text);border-radius:8px;
+    padding:8px 14px;font-size:13px;cursor:pointer}
+  .btn:hover{border-color:var(--accent)}
+  .btn.pause{border-color:rgba(251,113,133,.4);color:var(--bad)}
+  .btn.resume{border-color:rgba(74,222,128,.4);color:var(--good)}
+  .ctl-msg{padding:0 16px 12px;font-size:12px;min-height:16px}
+  .ctl-msg.good{color:var(--good)} .ctl-msg.bad{color:var(--bad)}
+  .meta-list{padding:6px 16px 12px}
+  .meta-item{border-bottom:1px solid rgba(40,52,77,.4);padding:9px 0;font-size:12px}
+  .meta-item:last-child{border-bottom:none}
+  .meta-item .t{color:var(--muted);margin-top:3px}
+  .rep-row{cursor:pointer;padding:11px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .rep-row:hover{background:rgba(110,168,254,.05)}
+  .modal{position:fixed;inset:0;background:rgba(4,8,18,.72);display:flex;align-items:center;justify-content:center;
+    z-index:50;padding:20px}
+  .modal.hidden{display:none}
+  .modal-box{background:var(--panel);border:1px solid var(--line);border-radius:14px;max-width:860px;width:100%;
+    max-height:82vh;display:flex;flex-direction:column}
+  .modal-head{display:flex;justify-content:space-between;align-items:center;padding:13px 16px;border-bottom:1px solid var(--line)}
+  .modal-close{background:transparent;border:none;color:var(--muted);font-size:20px;cursor:pointer}
+  .modal-close:hover{color:var(--text)}
+  .modal-body{padding:16px;overflow:auto;font:13px/1.7 Consolas,"Microsoft YaHei",monospace}
+  .modal-body h1{font-size:17px;margin:0 0 10px}
+  .modal-body h2{font-size:15px;margin:14px 0 8px}
+  .modal-body table{margin:8px 0}
+  .modal-body td,.modal-body th{font-size:12px}
+  /* 原有策略 × 模型调优进度 */
+  .verdict{margin:0 16px 14px;padding:12px 14px;border-left:3px solid var(--warn);
+    background:rgba(251,191,36,.08);border-radius:8px;font-size:13px;line-height:1.65}
+  .verdict.good{border-color:var(--good);background:rgba(74,222,128,.08)}
+  .pg-cards{padding:0 16px 14px;margin-bottom:0}
+  .pg-table td.oos{color:var(--bad)}
+  .spark{padding:6px 16px 0}
+  .spark svg{width:100%;height:170px;display:block}
+  .pg-lines{padding:4px 16px 14px}
+  .pg-lines div{color:var(--muted);font-size:12px;line-height:1.8;padding-left:12px;position:relative}
+  .pg-lines div::before{content:"·";position:absolute;left:0;color:var(--accent)}
+  footer{color:var(--muted);font-size:12px;text-align:center;margin-top:18px}
+  /* 分区标签页：一屏一块，不用一直往下翻 */
+  .tabs{position:sticky;top:0;z-index:20;display:flex;gap:6px;flex-wrap:wrap;
+    padding:10px 0 9px;margin:2px 0 12px;background:#0b1120;border-bottom:1px solid var(--line)}
+  .tabs button{border:1px solid var(--line);background:#101728;color:var(--muted);
+    border-radius:999px;padding:7px 14px;font-size:13px;cursor:pointer;transition:.15s}
+  .tabs button:hover{color:var(--text);border-color:var(--accent)}
+  .tabs button.on{background:rgba(110,168,254,.16);border-color:var(--accent);color:var(--text);font-weight:600}
+  .tabs .cnt{font-size:11px;opacity:.75;margin-left:4px}
+  .pane{display:none}
+  .pane.on{display:block}
+  .pane>.section:first-child>.head{margin-top:0}
+  .rep-gap{margin:0 0 10px;padding:9px 12px;border-radius:8px;font-size:12px;line-height:1.6;
+    background:rgba(251,191,36,.08);border-left:3px solid var(--warn);color:var(--text)}
+  /* 分页浏览 + 组合实验室 */
+  .pg-ctrl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--line)}
+  .pg-ctrl input[type=number]{width:64px;background:#101728;border:1px solid var(--line);border-radius:8px;color:var(--text);padding:6px 8px;font:13px Consolas,monospace}
+  .pg-ctrl label{color:var(--muted);font-size:12px;display:flex;gap:5px;align-items:center}
+  .pg-ctrl .pg-meta{color:var(--muted);font-size:12px;margin-left:auto}
+  .seg{border-bottom:1px solid var(--line)}
+  .seg>summary{cursor:pointer;padding:12px 16px;display:flex;gap:10px;align-items:center;list-style:none;font-weight:600}
+  .seg>summary::before{content:'▸';color:var(--accent)}
+  .seg[open]>summary::before{content:'▾'}
+  .seg-body{padding:0 0 6px}
+  .lab-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:12px 16px}
+  .lab-col h3{font-size:12px;color:var(--muted);margin:0 0 8px;font-weight:500}
+  .lab-toolbar{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+  .lab-toolbar input,.lab-toolbar select{background:#101728;border:1px solid var(--line);border-radius:8px;color:var(--text);padding:7px 9px;font:13px Consolas,monospace}
+  .lab-pool{max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+  .lab-row{display:flex;gap:8px;align-items:center;padding:9px 10px;border-bottom:1px solid rgba(40,52,77,.4);cursor:grab}
+  .lab-row:last-child{border-bottom:none}
+  .lab-row .nm{font-weight:600;font-size:13px}
+  .lab-row .ex{color:var(--muted);font-size:11px;font-family:Consolas,monospace;word-break:break-all}
+  .lab-row .add{margin-left:auto;border:1px solid var(--line);background:#101728;color:var(--accent);border-radius:7px;padding:3px 9px;font-size:12px;cursor:pointer}
+  .lab-slots{min-height:120px;border:1px dashed var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px}
+  .lab-slots.drag-over{border-color:var(--accent);background:rgba(110,168,254,.06)}
+  .lab-slot{display:flex;gap:8px;align-items:center;background:#101728;border:1px solid var(--line);border-radius:9px;padding:8px 10px}
+  .lab-slot .nm{font-size:13px;font-weight:600;flex:1}
+  .lab-slot .rm{border:none;background:transparent;color:var(--bad);cursor:pointer;font-size:15px}
+  .lab-opts{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:12px 16px 0}
+  .lab-opts label{color:var(--muted);font-size:12px;display:flex;gap:5px;align-items:center}
+  .lab-opts input,.lab-opts select{background:#101728;border:1px solid var(--line);border-radius:8px;color:var(--text);padding:6px 8px;font:13px Consolas,monospace}
+  .lab-result{margin:12px 16px 16px}
+  .lab-metrics{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:10px 0}
+  .lab-metric{background:#101728;border:1px solid var(--line);border-radius:10px;padding:10px}
+  .lab-metric .k{color:var(--muted);font-size:11px}
+  .lab-metric .v{font-size:17px;font-weight:650;margin-top:4px}
+  .lab-expr{font:12px/1.6 Consolas,monospace;color:#a9c7ff;background:#101728;border:1px solid var(--line);border-radius:10px;padding:10px;word-break:break-all;white-space:pre-wrap}
+  .lab-msg{font-size:12px;margin-top:8px}
+  .lab-msg.good{color:var(--good)} .lab-msg.bad{color:var(--bad)}
+  @media(max-width:760px){
+    .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .wrap{padding:18px 12px 30px}
+    th,td{padding:9px 8px;font-size:12px}
+    td.err{max-width:120px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Qwen 分时自训练 · 实时看板</h1>
+      <div class="sub" id="run">等待数据…</div>
+    </div>
+    <div class="live"><span class="dot"></span><span id="updated">连接中</span>
+      <form method="post" action="/logout" style="margin:0"><button class="logout" type="submit">退出</button></form>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs" aria-label="看板分区">
+    <button type="button" data-tab="overview" class="on">概览</button>
+    <button type="button" data-tab="ops">作业看板</button>
+    <button type="button" data-tab="results">训练成果</button>
+    <button type="button" data-tab="control">干预训练</button>
+    <button type="button" data-tab="reports">报告存档<span class="cnt" id="tab-rep-cnt"></span></button>
+    <button type="button" data-tab="logs">运行日志</button>
+  </nav>
+
+  <div class="section" id="progress">
+    <div class="head"><strong>原有策略 × 模型调优进度</strong><span id="pg-asof">加载中…</span></div>
+    <div class="verdict" id="pg-headline">正在汇总原有策略基准、候选验证与 Qwen 调优轮次…</div>
+    <div class="cards pg-cards">
+      <div class="card"><div class="k">原策略 B1 · 三折</div><div class="v" id="pg-base-annual">—</div><div class="v small" id="pg-base-meta">—</div></div>
+      <div class="card"><div class="k">ML 链路参考 · 2024-2025</div><div class="v" id="pg-ml-annual">—</div><div class="v small" id="pg-ml-meta">—</div></div>
+      <div class="card"><div class="k">候选因子 · 样本内 / 2026 外</div><div class="v" id="pg-cand">—</div><div class="v small" id="pg-cand-meta">—</div></div>
+      <div class="card"><div class="k">Qwen 调优</div><div class="v" id="pg-tune">—</div><div class="v small" id="pg-tune-meta">—</div></div>
+    </div>
+    <div class="head" style="margin-top:2px"><strong>原策略 B1 · 冻结规则分折复核</strong><span>三折全为负 · 不是上线证书</span></div>
+    <table class="pg-table">
+      <thead><tr><th>区间</th><th>年化</th><th>回撤</th><th>夏普</th><th>胜率</th><th>笔数</th></tr></thead>
+      <tbody id="pg-base-table"><tr><td colspan="6" style="color:var(--muted);text-align:left">加载中…</td></tr></tbody>
+    </table>
+    <div class="head"><strong>候选因子验证</strong><span>样本内 vs 样本外，别把回测当实盘</span></div>
+    <table class="pg-table">
+      <thead><tr><th>区间</th><th>方案</th><th>年化</th><th>回撤</th><th>夏普</th><th>胜率</th><th>笔数</th></tr></thead>
+      <tbody id="pg-table"><tr><td colspan="7" style="color:var(--muted);text-align:left">加载中…</td></tr></tbody>
+    </table>
+    <div class="head"><strong>Qwen 每轮综合分</strong><span id="pg-chart-meta">—</span></div>
+    <div class="spark" id="pg-chart"></div>
+    <div class="pg-lines" id="pg-lines"></div>
+  </div>
+
+  <div class="cards">
+    <div class="card"><div class="k">当前轮次 / 阶段</div><div class="v" id="round">—</div><div class="v small" id="stage">—</div></div>
+    <div class="card"><div class="k">进程 / 看门狗</div><div class="v" id="pid">—</div><div class="v small" id="watch">—</div></div>
+    <div class="card"><div class="k">心跳</div><div class="v" id="beat">—</div><div class="v small" id="deadline">—</div></div>
+    <div class="card"><div class="k">GPU</div><div class="v" id="gpu">—</div><div class="v small" id="ports">—</div></div>
+  </div>
+
+  <div class="row" id="badges"></div>
+
+  <div class="cards" id="stats">
+    <div class="card"><div class="k">累计轮次</div><div class="v" id="s-rounds">—</div><div class="v small" id="s-promoted">—</div></div>
+    <div class="card"><div class="k">去重因子</div><div class="v" id="s-factors">—</div><div class="v small" id="s-factors-total">—</div></div>
+    <div class="card"><div class="k">内容质量</div><div class="v" id="s-quality">—</div><div class="v small" id="s-novelty">—</div></div>
+    <div class="card"><div class="k">平均每轮</div><div class="v" id="s-avg">—</div><div class="v small">教师采样 + 训练 + 验证</div></div>
+    <div class="card"><div class="k">最新产出</div><div class="v" id="s-latest">—</div><div class="v small" id="s-latest-expr">—</div></div>
+  </div>
+
+  <div class="section" id="health">
+    <div class="head"><strong>工程健康度</strong><span id="h-meta">四项指标取自真实文件</span></div>
+    <div class="cards">
+      <div class="card"><div class="k">报告完整率</div><div class="v" id="h-reports">—</div><div class="v small" id="h-reports-meta">—</div></div>
+      <div class="card"><div class="k">熔断去重率</div><div class="v" id="h-fuse">—</div><div class="v small" id="h-fuse-meta">—</div></div>
+      <div class="card"><div class="k">服务存活</div><div class="v" id="h-svc">—</div><div class="v small" id="h-svc-meta">—</div></div>
+<div class="card"><div class="k">队列租约</div><div class="v" id="h-lease">—</div><div class="v small" id="h-lease-meta">—</div></div>
+      <div class="card"><div class="k">最近全量测试</div><div class="v" id="h-tests">—</div><div class="v small" id="h-tests-meta">—</div></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="head"><strong>训练成果 · 每轮产出</strong><span id="hint">因子按类分组 · 点开看评测明细</span></div>
+    <div class="pg-ctrl" id="pg-ctrl">
+      <button class="btn" id="pg-prev" type="button">上一页</button>
+      <button class="btn" id="pg-next" type="button">下一页</button>
+      <label>跳至 <input type="number" id="pg-jump" min="1" step="1"></label>
+      <button class="btn" id="pg-go" type="button">跳转</button>
+      <label><input type="checkbox" id="pg-only-promoted"> 只看晋升</label>
+      <label><input type="checkbox" id="pg-only-error"> 只看有报错</label>
+      <span class="pg-meta" id="pg-meta"></span>
+    </div>
+    <div id="rounds-detail" class="rounds-list"><div class="empty">加载中…</div></div>
+  </div>
+
+  <div class="section">
+    <div class="head"><strong>最近轮次</strong><span id="total">共 0 轮</span></div>
+    <table>
+      <thead><tr><th>轮</th><th>老师样本</th><th>格式合格率</th><th>晋升</th><th>耗时</th><th>备注</th></tr></thead>
+      <tbody id="rows"><tr><td colspan="6" style="color:var(--muted);text-align:left">暂无完成轮次</td></tr></tbody>
+    </table>
+  </div>
+
+  <div class="section">
+    <div class="head"><strong>因子侧链 · 组合回测</strong><span id="sc-hint">发现 → 回测 → 归档 → qwen4 调优，循环</span></div>
+    <div class="cards" id="sc-stats">
+      <div class="card"><div class="k">侧链轮次</div><div class="v" id="sc-rounds">—</div><div class="v small" id="sc-loop">—</div></div>
+      <div class="card"><div class="k">候选 / 合格 / 晋升</div><div class="v" id="sc-counts">—</div><div class="v small" id="sc-rule">—</div></div>
+      <div class="card"><div class="k">最近一轮收益</div><div class="v" id="sc-annual">—</div><div class="v small" id="sc-outcome">—</div></div>
+      <div class="card"><div class="k">qwen4 调优</div><div class="v" id="sc-advisor">—</div><div class="v small" id="sc-advisor-detail">—</div></div>
+    </div>
+    <div class="head" style="margin-top:14px"><strong>侧链选股 · 当日候选</strong><span id="sc-signal-meta">—</span></div>
+    <div id="sc-signals" class="rounds-list"><div class="empty">加载中…</div></div>
+    <div id="sc-list" class="rounds-list"><div class="empty">加载中…</div></div>
+  </div>
+
+  <div class="section">
+    <div class="head"><strong>训练控制台 · 可干预训练</strong><span id="ctl-state">—</span></div>
+    <div class="ctl-grid">
+      <div class="ctl-field"><label>epochs（轮数）</label><input id="ctl-epochs" type="number" min="1" max="8" step="1"></div>
+      <div class="ctl-field"><label>lr（学习率）</label><input id="ctl-lr" type="number" min="0.000001" max="0.001" step="0.00001"></div>
+      <div class="ctl-field"><label>grad_accum</label><input id="ctl-grad" type="number" min="1" max="32" step="1"></div>
+      <div class="ctl-field"><label>min_gain</label><input id="ctl-min-gain" type="number" min="0" max="0.5" step="0.01"></div>
+      <div class="ctl-field"><label>samples（老师采样）</label><input id="ctl-samples" type="number" min="4" max="64" step="1"></div>
+    </div>
+    <div class="ctl-actions">
+      <button class="btn pause" id="btn-pause" type="button">暂停训练</button>
+      <button class="btn resume" id="btn-resume" type="button">继续训练</button>
+      <button class="btn" id="btn-save" type="button">保存参数</button>
+    </div>
+    <div class="ctl-msg" id="ctl-msg"></div>
+    <div class="head"><strong>监督决策</strong><span>最近 20 条</span></div>
+    <div id="ctl-decisions" class="meta-list"><div class="empty">加载中…</div></div>
+    <div class="head"><strong>干预记录</strong><span>最近 10 条</span></div>
+    <div id="ctl-log" class="meta-list"><div class="empty">加载中…</div></div>
+  </div>
+
+  <div class="section">
+    <div class="head"><strong>训练报告存档</strong><span id="rep-meta">共 0 份报告</span></div>
+    <div id="rep-list" class="rounds-list"><div class="empty">加载中…</div></div>
+  </div>
+
+  <div class="modal hidden" id="rep-modal">
+    <div class="modal-box">
+      <div class="modal-head"><strong id="rep-modal-title">训练报告</strong>
+        <button class="modal-close" id="rep-modal-close" type="button" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body" id="rep-modal-body"></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="head"><strong>运行日志</strong><span>只读 · 不影响训练</span></div>
+    <div class="logs" id="logs">—</div>
+  </div>
+
+  <div class="section" id="ops-panel">
+    <div class="head"><strong>作业看板 · 现在谁在干活</strong><span id="ops-asof">加载中…</span></div>
+    <div class="cards" id="ops-cards">
+      <div class="card"><div class="k">活跃会话</div><div class="v" id="ops-workers">—</div><div class="v small" id="ops-workers-meta">—</div></div>
+      <div class="card"><div class="k">执行槽位</div><div class="v" id="ops-slot">—</div><div class="v small" id="ops-slot-meta">—</div></div>
+      <div class="card"><div class="k">派工器</div><div class="v" id="ops-disp">—</div><div class="v small" id="ops-disp-meta">—</div></div>
+      <div class="card"><div class="k">队列</div><div class="v" id="ops-queue">—</div><div class="v small" id="ops-queue-meta">—</div></div>
+    </div>
+    <div class="head" style="margin-top:14px"><strong>谁在干 · 实时进程</strong><span>一个会话 = 一路 worker</span></div>
+    <div id="ops-sessions" class="rounds-list"><div class="empty">加载中…</div></div>
+    <div class="head"><strong>下一步谁点火</strong><span id="ops-next-meta">—</span></div>
+    <div id="ops-next" class="rounds-list"><div class="empty">加载中…</div></div>
+    <div class="head"><strong>最近收尾</strong><span id="ops-recent-meta">—</span></div>
+    <div id="ops-recent" class="rounds-list"><div class="empty">加载中…</div></div>
+  </div>
+
+  <footer>数据来自训练机本地文件 · 每 2 秒刷新 · 仅供观察，不接实盘</footer>
+</div>
+<script>
+const qs = new URLSearchParams(location.search);
+const token = qs.get('token') || '';
+const stageMap = {
+  init:'初始化', start:'启动', baseline:'基线评估', teacher:'启动老师',
+  teacher_sampling:'35B 老师生成样本', train:'4B 续训', eval:'因子验证',
+  round_done:'本轮完成', done:'已结束', legacy:'旧循环（无心跳）'
+};
+function text(id, v){ document.getElementById(id).textContent = v; }
+function badge(label, cls){
+  const el=document.createElement('span'); el.className='badge '+(cls||''); el.textContent=label; return el;
+}
+function fmtAge(sec){
+  if(sec===null||sec===undefined) return '—';
+  if(sec<120) return Math.round(sec)+'s';
+  if(sec<3600) return (sec/60).toFixed(1)+'min';
+  return (sec/3600).toFixed(1)+'h';
+}
+function fmtSec(sec){
+  if(sec===null||sec===undefined) return '—';
+  const n=Math.round(Number(sec)); if(!n) return '—';
+  return n<60 ? n+'s' : Math.floor(n/60)+'m'+String(n%60).padStart(2,'0')+'s';
+}
+async function tick(){
+  try{
+    const resp=await fetch('/api/status?token='+encodeURIComponent(token), {cache:'no-store'});
+    if(!resp.ok) throw new Error('HTTP '+resp.status);
+    const d=await resp.json();
+    text('run', d.run_dir ? '运行目录 '+d.run_dir : '未找到运行目录');
+    text('round', d.round ? '第 '+d.round+' 轮' : '—');
+    text('stage', stageMap[d.stage] || d.stage || '—');
+    text('pid', (d.pid_alive ? 'PID '+d.pid+' · 存活' : 'PID '+(d.pid||'—')+' · 不在'));
+    text('watch', '看门狗 '+(d.watchdog_state||'未知'));
+    text('beat', d.heartbeat_age_s!=null ? fmtAge(d.heartbeat_age_s)+'前' : '—');
+    text('deadline', d.deadline ? '截止 '+d.deadline : '');
+    text('gpu', d.gpu || '不可用');
+    text('ports', '教师 8081 '+(d.ports&&d.ports['8081']?'UP':'DOWN')+' · 学生 8082 '+(d.ports&&d.ports['8082']?'UP':'DOWN'));
+    renderHealth(d);
+    text('updated', '更新于 '+new Date().toLocaleTimeString());
+    text('total', '共 '+(d.rounds_total||0)+' 轮');
+
+    const b=document.getElementById('badges'); b.replaceChildren();
+    b.appendChild(badge('状态 '+(d.state||'未知'), d.state==='running'?'good':(d.state==='finished'?'warn':'bad')));
+    b.appendChild(badge('GPU '+(d.gpu||'—')));
+    b.appendChild(badge('心跳 '+(d.heartbeat_age_s!=null?fmtAge(d.heartbeat_age_s)+'前':'—'), d.heartbeat_age_s>300?'warn':'good'));
+    b.appendChild(badge('最近连续错误 '+(d.consecutive_errors||0), (d.consecutive_errors||0)>0?'warn':'good'));
+
+    const rows=document.getElementById('rows'); rows.replaceChildren();
+    if(!(d.rounds&&d.rounds.length)){
+      const tr=document.createElement('tr'); const td=document.createElement('td');
+      td.colSpan=6; td.style.color='var(--muted)'; td.textContent='暂无完成轮次'; tr.appendChild(td); rows.appendChild(tr);
+    }else{
+      for(const r of d.rounds){
+        const tr=document.createElement('tr');
+        const vals=[r.round, r.teacher_samples??'—', r.factor_schema_rate!=null?Number(r.factor_schema_rate).toFixed(2):'—',
+                    r.promoted?'✓':'✗', fmtSec(r.elapsed_s), r.error||''];
+        vals.forEach((v,i)=>{
+          const td=document.createElement('td'); td.textContent=String(v);
+          if(i===3) td.className=r.promoted?'ok':'no';
+          if(i===5) td.className='err';
+          tr.appendChild(td);
+        });
+        rows.appendChild(tr);
+      }
+    }
+    const logs=document.getElementById('logs');
+    logs.textContent=(d.log_tail||[]).join('\n') || '暂无日志';
+    logs.scrollTop=logs.scrollHeight;
+  }catch(e){
+    text('updated','连接失败：'+e.message);
+    const b=document.getElementById('badges'); b.replaceChildren(badge('无法连接看板服务','bad'));
+  }
+}
+function pctText(x){
+  return (x==null||!isFinite(Number(x))) ? '—' : (Number(x)*100).toFixed(1)+'%';
+}
+function renderHealth(d){
+  const e=d.engineering||{};
+  const rp=e.reports||{}, fu=e.fuse||{}, sv=e.services||{}, te=e.tests||{};
+  text('h-reports', pctText(rp.rate));
+  text('h-reports-meta', rp.total ? (rp.done+'/'+rp.total+' 份报告') : '无运行目录');
+  text('h-fuse', pctText(fu.rate));
+  text('h-fuse-meta', fu.events ? (fu.rounds+' 轮 / '+fu.events+' 次熔断') : '无熔断记录');
+  const ports=[['8090',sv['8090']],['8091',sv['8091']],['8081',sv['8081']],['8082',sv['8082']]];
+  text('h-svc', ports.filter(x=>x[1]).length+'/'+ports.length+' UP');
+  text('h-svc-meta', ports.map(x=>x[0]+(x[1]?' ✓':' ✗')).join(' · '));
+  const lq=e.queue_lease||{}, le=document.getElementById('h-lease'), lm=document.getElementById('h-lease-meta');
+  if(lq.state==='unknown'||lq.r==null){
+    text('h-lease','unknown'); le.classList.remove('ok','no');
+    text('h-lease-meta','读不到 ops/queue.json（租约体检未知）');
+  }else{
+    text('h-lease','r '+lq.r+' · w '+lq.w+' · k '+lq.k);
+    le.classList.toggle('no', lq.r>0); le.classList.toggle('ok', !(lq.r>0));
+    text('h-lease-meta', lq.r>0
+      ? ('可回收 '+lq.r+' 条（state '+lq.state+'）· 先跑 queue.py reclaim --dry-run')
+      : ('state '+lq.state+' · 无超期认领'));
+  }
+  text('h-tests', te.passed==null?'—':(te.passed+' passed'));
+  text('h-tests-meta', te.log ? ((te.failed==null?'':te.failed+' failed · ')+(te.at||'').slice(11,19)+' · '+te.log) : '无测试日志');
+}
+function el(tag, cls, txt){
+  const n=document.createElement(tag);
+  if(cls) n.className=cls;
+  if(txt!=null) n.textContent=txt;
+  return n;
+}
+function fmtMins(sec){
+  if(sec==null||!isFinite(Number(sec))) return '—';
+  const n=Number(sec);
+  return n<60 ? Math.round(n)+'s' : (n/60).toFixed(1)+'min';
+}
+const CAT_ORDER=['动量','反转','波动率','量能','换手','位置形态','趋势','组合','其他'];
+const CAT_SET=new Set(CAT_ORDER);
+function factorCat(x){
+  const n=((x&&x.name)||'').toLowerCase();
+  const s=((x&&x.expression)||'').toLowerCase();
+  let k='其他';
+  if(x&&x.kind==='combo') k='组合';
+  else if(/turnover|turn_|_turn/.test(n)) k='换手';
+  else if(/volume|amount|liquidity/.test(n)) k='量能';
+  else if(/^rev\d|reversal|rev_|_rev/.test(n)) k='反转';
+  else if(/volatility|vol_|_vol|amplitude|std/.test(n)) k='波动率';
+  else if(/breakout|distance|dist_|high|low|range|gap/.test(n)) k='位置形态';
+  else if(/^rev\d|reversal|rev_|_rev/.test(n)) k='反转';
+  else if(/^mom\d|momentum|mom_|_mom|trend/.test(n)) k='动量';  else if(/ma_|_ma|cross|ema/.test(n)) k='趋势';
+  else if(/turnover|turn_|_turn/.test(s)) k='换手';
+  else if(/volume|amount/.test(s)) k='量能';
+  else if(/ts_std|std\s*\(|amplitude|zscore|volatility/.test(s)) k='波动率';
+  else if(/ts_max|ts_min|rank\s*\(|high|low|dist|gap|breakout/.test(s)) k='位置形态';
+  else if(/pct_change|ret\b|momentum/.test(s)) k='动量';
+  else if(/rev\b|reversal/.test(s)) k='反转';
+  return CAT_SET.has(k)?k:'其他';
+}
+function appendGroupedFactors(box, items, cardFn){
+  const groups=new Map();
+  items.forEach(x=>{
+    const k=factorCat(x);
+    if(!groups.has(k)) groups.set(k,[]);
+    groups.get(k).push(x);
+  });
+  const total=items.length;
+  let shown=0;
+  box.appendChild(el('div','fx-total','共 '+total+' 个因子'));
+  const renderGroup=(k,arr)=>{
+    if(!arr||!arr.length) return;
+    const h=el('div','fx-group');
+    h.appendChild(el('b',null,k));
+    h.appendChild(el('span',null,arr.length+' 个'));
+    box.appendChild(h);
+    arr.forEach(x=>{ box.appendChild(cardFn(x)); shown++; });
+  };
+  CAT_ORDER.forEach(k=>renderGroup(k,groups.get(k)));
+  // 兜底：不在 CAT_ORDER 里的分类也渲染，绝不让因子静默消失
+  groups.forEach((arr,k)=>{ if(!CAT_SET.has(k)) renderGroup(k,arr); });
+  if(shown!==total){
+    box.appendChild(el('div','ev','警告：'+total+' 个因子只显示了 '+shown+' 个，请检查分类逻辑'));
+  }
+}
+let historyRounds=[];
+const pg={page:1,size:8,onlyPromoted:false,onlyError:false};
+function filteredRounds(){
+  return historyRounds.filter(r=>{
+    if(pg.onlyPromoted && !r.promoted) return false;
+    if(pg.onlyError && !r.error) return false;
+    return true;
+  });
+}
+function renderRoundPage(){
+  const box=document.getElementById('rounds-detail'); if(!box) return;
+  const rows=filteredRounds();
+  const pages=Math.max(1,Math.ceil(rows.length/pg.size));
+  if(pg.page>pages) pg.page=pages;
+  const start=(pg.page-1)*pg.size, end=start+pg.size;
+  box.replaceChildren();
+  if(!rows.length){ box.appendChild(el('div','empty','还没有完成的轮次')); }
+  rows.slice(start,end).forEach(r=>box.appendChild(buildRoundDetails(r)));
+  const meta=document.getElementById('pg-meta');
+  if(meta) meta.textContent='共 '+rows.length+' 轮 · 当前第 '+(start+1)+'-'+Math.min(end,rows.length)+' 轮';
+}
+function renderHistory(d){
+  const s=d.summary||{};
+  text('s-rounds', s.rounds_total!=null ? s.rounds_total+' 轮' : '—');
+  text('s-promoted', '晋升 '+(s.promoted!=null?s.promoted:'—')+' 轮');
+  text('s-factors', s.factors_unique!=null ? s.factors_unique+' 个' : '—');
+  text('s-factors-total', '累计产出 '+(s.factors_total!=null?s.factors_total:'—')+' 条');
+  text('s-quality', s.quality_mean!=null ? Number(s.quality_mean).toFixed(2) : '—');
+  text('s-novelty', '新结构占比 '+(s.novelty_mean!=null?(Number(s.novelty_mean)*100).toFixed(0)+'%':'—'));
+  text('s-avg', fmtMins(s.avg_elapsed_s));
+
+  const rounds=d.rounds||[];
+  const latest=rounds.find(r=>(r.factors||[]).length);
+  if(latest){
+    const f=latest.factors[0];
+    text('s-latest', f.name||'—');
+    text('s-latest-expr', '第 '+latest.round+' 轮 · '+(f.expression||'').slice(0,48));
+  }else{
+    text('s-latest','—'); text('s-latest-expr','—');
+  }
+
+  historyRounds=rounds;
+  renderRoundPage();
+}
+function buildRoundDetails(r){
+    const det=document.createElement('details'); det.className='rd';
+    const sum=document.createElement('summary');
+    sum.appendChild(el('span','rd-no','第 '+r.round+' 轮'));
+    const rate=r.eval&&r.eval.schema_rate;
+    sum.appendChild(el('span','rd-meta','格式合格 '+(rate!=null?Number(rate).toFixed(2):'—')));
+    sum.appendChild(el('span','rd-meta','样本 '+(r.teacher_samples!=null?r.teacher_samples:'—')));
+    sum.appendChild(el('span','rd-meta',fmtMins(r.elapsed_s)));
+    sum.appendChild(el('span','rd-meta','因子 '+(r.factors_count||0)+' 个'));
+    if(r.spot_quality!=null) sum.appendChild(el('span','rd-meta','质量 '+Number(r.spot_quality).toFixed(2)));
+    if(r.spot_novelty!=null) sum.appendChild(el('span','rd-meta','新结构 '+(Number(r.spot_novelty)*100).toFixed(0)+'%'));
+    sum.appendChild(el('span','badge '+(r.promoted?'good':'bad'), r.promoted?'晋升':'未晋升'));
+    det.appendChild(sum);
+
+    const body=document.createElement('div'); body.className='rd-factors';
+    const ev=r.eval||{};
+    const q=r.quality||{};
+    let evLine='评测 n='+(ev.n!=null?ev.n:'—')
+      +' · schema '+(ev.schema_rate!=null?Number(ev.schema_rate).toFixed(2):'—')
+      +' · JSON '+(ev.json_rate!=null?Number(ev.json_rate).toFixed(2):'—');
+    if(q.eval_rate!=null) evLine+=' · 可求值 '+(Number(q.eval_rate)*100).toFixed(0)+'%';
+    if(q.coverage_mean!=null) evLine+=' · 覆盖率 '+(Number(q.coverage_mean)*100).toFixed(0)+'%';
+    if(q.struct_novelty_rate!=null) evLine+=' · 结构新颖 '+(Number(q.struct_novelty_rate)*100).toFixed(0)+'%';
+    body.appendChild(el('div','ev',evLine));
+    const fails=ev.failures||[];
+    fails.forEach(f=>{
+      const line=el('div','ev',
+        '['+(f.type||'')+'] '+(f.task||'')+'：'+(f.errors||[]).join('；')
+        +(f.preview?('  · 输出 `'+f.preview+'…`'):''));
+      body.appendChild(line);
+    });
+    if(!(r.factors||[]).length){
+      body.appendChild(el('div','ev','这一轮没有解析到因子产出'));
+    }
+    appendGroupedFactors(body, r.factors||[], f=>{
+      const card=el('div','fx');
+      const head=el('div','fx-head');
+      head.appendChild(el('span','fx-name', f.name||'(未命名)'));
+      head.appendChild(el('span','fx-dir', '方向 '+(f.direction===1?'+1':'-1')));
+      if(f.repeat) head.appendChild(el('span','badge bad','重复结构'));
+      else if(f.struct_novel) head.appendChild(el('span','badge good','新结构'));
+      if(f.quality!=null) head.appendChild(el('span','fx-note','质量 '+Number(f.quality).toFixed(2)));
+      card.appendChild(head);
+      card.appendChild(el('div','fx-expr', f.expression||''));
+      if(f.hypothesis) card.appendChild(el('div','fx-note','假设：'+f.hypothesis));
+      if(f.rationale) card.appendChild(el('div','fx-note','理由：'+f.rationale));
+      return card;
+    });
+    det.appendChild(body);
+    return det;
+}
+async function loadHistory(){
+  try{
+    const resp=await fetch('/api/history?limit=60&token='+encodeURIComponent(token), {cache:'no-store'});
+    if(!resp.ok) throw new Error('HTTP '+resp.status);
+    renderHistory(await resp.json());
+  }catch(e){
+    document.getElementById('rounds-detail').replaceChildren(el('div','empty','训练成果加载失败：'+e.message));
+  }
+}
+function pct(v, digits){
+  if(v===null||v===undefined||isNaN(v)) return '—';
+  return (v*100).toFixed(digits===undefined?1:digits)+'%';
+}
+function renderSidechain(d){
+  const s=d.registry||{};
+  const c=s.counts||{};
+  const loop=d.loop||{};
+  text('sc-rounds', s.total? String((loop.round||0)) : '0');
+  text('sc-loop', loop.round? ('第 '+loop.round+' 轮 · '+(loop.stage||'')+(loop.updated_at?(' · '+loop.updated_at.slice(11,19)):'')) : '尚未开始');
+  text('sc-counts', (c.proposed||0)+' / '+(c.validated||0)+' / '+(c.promoted||0));
+  text('sc-rule', (d.labels&&d.labels.promote_rule)||'');
+  const last=(d.rounds||[])[0];
+  if(last){
+    const o=last.outcome||{};
+    text('sc-annual', pct(o.avg_annual));
+    text('sc-outcome', '正收益 '+(o.positive_rate!==undefined?pct(o.positive_rate,0):'—')+' · 中位 '+pct(o.median_annual)+' · 平均胜率 '+pct(o.avg_win_rate,0));
+  }else{
+    text('sc-annual','—'); text('sc-outcome','暂无归档');
+  }
+  const adv=(d.advisor||[])[0];
+  if(adv){
+    if(adv.ok===false) text('sc-advisor','失败');
+    else if(adv.skipped) text('sc-advisor','跳过');
+    else text('sc-advisor','新增 '+(adv.added||[]).length+' · 淘汰 '+adv.drop);
+    text('sc-advisor-detail', '第 '+adv.round+' 轮'+(adv.error?(' · '+adv.error):(adv.reason?(' · '+adv.reason):' · 老师已返回')));
+  }else{
+    text('sc-advisor','未运行'); text('sc-advisor-detail','等训练间隙自动调用 qwen4');
+  }
+  const sig=d.signals||{};
+  const sbox=document.getElementById('sc-signals');
+  if(sig.as_of){
+    text('sc-signal-meta','截至 '+sig.as_of+' · '+sig.n+' 只 · 用 '+sig.factors+' 个已晋升因子');
+    sbox.replaceChildren(el('div','ev',
+      '前五：'+(sig.top||[]).map(x=>x.name+'('+x.code+')').join('、')));
+  }else{
+    text('sc-signal-meta','—');
+    sbox.replaceChildren(el('div','empty','还没有侧链选股信号（有因子晋升后自动刷新）'));
+  }
+  const box=document.getElementById('sc-list');
+  const rows=(d.rounds||[]);
+  if(!rows.length){ box.replaceChildren(el('div','empty','还没有侧链轮次')); return; }
+  box.replaceChildren(...rows.map((r,idx)=>{
+    const det=document.createElement('details'); det.className='rd';
+    if(idx===0) det.open=true;
+    const st=r.stats||{}, o=r.outcome||{};
+    const sum=document.createElement('summary');
+    sum.appendChild(el('span','rd-no','第 '+r.round+' 轮'));
+    sum.appendChild(el('span','rd-meta','测 '+(st.tested||0)));
+    sum.appendChild(el('span','rd-meta','合格 '+(st.validated||0)));
+    sum.appendChild(el('span','rd-meta','晋升 '+(st.promoted||0)));
+    sum.appendChild(el('span','rd-meta','平均年化 '+pct(o.avg_annual)));
+    sum.appendChild(el('span','rd-meta',fmtMins(st.elapsed_s||r.elapsed_s)));
+    sum.appendChild(el('span','badge '+(st.promoted?'good':'bad'), st.promoted?('晋升 '+st.promoted):'无晋升'));
+    det.appendChild(sum);
+
+    const body=document.createElement('div'); body.className='rd-factors';
+    body.appendChild(el('div','ev','正收益占比 '+pct(o.positive_rate,0)
+      +' · 年化超5%占比 '+pct(o.beat_5pct_rate!==undefined?o.beat_5pct_rate:o.over5_rate,0)
+      +' · 中位年化 '+pct(o.median_annual)
+      +' · 平均胜率 '+pct(o.avg_win_rate,0)));
+    const p=r.params||{};
+    body.appendChild(el('div','ev','区间 '+(p.start||'—')+' ~ '+(p.end||'—')
+      +' · 股票 '+(p.stocks||'—')+' · Top '+(p.top_n||'—')+' · 归档 '+(r.generated_at||'')));
+    appendGroupedFactors(body, r.results||[], x=>{
+      const card=el('div','fx');
+      const head=el('div','fx-head');
+      head.appendChild(el('span','fx-name', x.name||''));
+      head.appendChild(el('span','fx-dir', x.kind==='combo'?'组合':'单因子'));
+      head.appendChild(el('span','badge '+(x.status==='promoted'?'good':(x.status==='rejected'?'bad':'')),
+                          x.status==='promoted'?'已晋升':(x.status==='validated'?'合格':(x.status==='rejected'?'淘汰':x.status))));
+      head.appendChild(el('span','fx-note','年化 '+pct(x.annual_return)+' · 回撤 '+pct(x.max_drawdown)
+        +' · 夏普 '+(x.sharpe!=null?Number(x.sharpe).toFixed(2):'—')
+        +' · 胜率 '+pct(x.win_rate,0)+' · '+(x.trades||0)+' 笔 · 分 '
+        +(x.score!=null?Number(x.score).toFixed(2):'—')));
+      card.appendChild(head);
+      card.appendChild(el('div','fx-expr', x.expression||''));
+      if(x.trade_stats&&x.trade_stats.trades){
+        const ts=x.trade_stats;
+        card.appendChild(el('div','fx-note','逐笔 '+ts.trades+' 笔 · 胜率 '+pct(ts.win_rate,0)
+          +' · 盈亏比 '+(ts.payoff!=null?Number(ts.payoff).toFixed(2):'—')
+          +' · 期望 '+pct(ts.expectancy)+' · 平均持有 '+(ts.avg_holding_days!=null?ts.avg_holding_days+' 天':'—')
+          +(x.trade_csv?' · CSV 已存':'')));
+      }
+      if(x.reasons&&x.reasons.length) card.appendChild(el('div','fx-note','判定：'+x.reasons.join('；')));
+      return card;
+    });
+    det.appendChild(body);
+    return det;
+  }));
+}
+async function loadSidechain(){
+  try{
+    const resp=await fetch('/api/sidechain?token='+encodeURIComponent(token), {cache:'no-store'});
+    if(!resp.ok) throw new Error('HTTP '+resp.status);
+    renderSidechain(await resp.json());
+  }catch(e){
+    document.getElementById('sc-list').replaceChildren(el('div','empty','侧链数据加载失败：'+e.message));
+  }
+}
+/* ── 训练控制台 ── */
+function escHtml(s){
+  return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function mdInline(s){
+  return escHtml(s)
+    .replace(/`([^`]+)`/g,'<code style="color:#a9c7ff">$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');
+}
+function renderMarkdown(md){
+  const lines=String(md||'').split(/\r?\n/);
+  const out=[]; let i=0;
+  while(i<lines.length){
+    const line=lines[i];
+    if(/^\s*\|/.test(line) && i+1<lines.length && /^\s*\|[\s:|-]+\|\s*$/.test(lines[i+1])){
+      const rows=[];
+      while(i<lines.length && /^\s*\|/.test(lines[i])){rows.push(lines[i]); i++;}
+      const head=rows[0].replace(/^\s*\|/,'').replace(/\|\s*$/,'').split('|')
+        .map(c=>'<th>'+mdInline(c.trim())+'</th>').join('');
+      let body='';
+      for(let r=2;r<rows.length;r++){
+        body+='<tr>'+rows[r].replace(/^\s*\|/,'').replace(/\|\s*$/,'').split('|')
+          .map(c=>'<td>'+mdInline(c.trim())+'</td>').join('')+'</tr>';
+      }
+      out.push('<table><thead><tr>'+head+'</tr></thead><tbody>'+body+'</tbody></table>');
+      continue;
+    }
+    let m=line.match(/^(#{1,4})\s+(.*)$/);
+    if(m){const lv=m[1].length; out.push('<h'+lv+'>'+mdInline(m[2])+'</h'+lv+'>'); i++; continue;}
+    if(/^\s*[-*]\s+/.test(line)){
+      const items=[];
+      while(i<lines.length && /^\s*[-*]\s+/.test(lines[i])){items.push(lines[i].replace(/^\s*[-*]\s+/,'')); i++;}
+      out.push('<ul>'+items.map(x=>'<li>'+mdInline(x)+'</li>').join('')+'</ul>'); continue;
+    }
+    if(/^\s*\d+\.\s+/.test(line)){
+      const items=[];
+      while(i<lines.length && /^\s*\d+\.\s+/.test(lines[i])){items.push(lines[i].replace(/^\s*\d+\.\s+/,'')); i++;}
+      out.push('<ol>'+items.map(x=>'<li>'+mdInline(x)+'</li>').join('')+'</ol>'); continue;
+    }
+    if(line.trim()===''){i++; continue;}
+    out.push('<p>'+mdInline(line)+'</p>'); i++;
+  }
+  return out.join('\n');
+}
+function renderDecisions(list){
+  const box=document.getElementById('ctl-decisions'); box.replaceChildren();
+  if(!list||!list.length){box.appendChild(el('div','empty','暂无监督决策')); return;}
+  list.forEach(d=>{
+    const item=el('div','meta-item');
+    const head=el('div');
+    head.appendChild(el('span','rd-no','第 '+(d.round!=null?d.round:'—')+' 轮'));
+    if(d.action) head.appendChild(el('span','badge',d.action));
+    if(d.at) head.appendChild(el('span','rd-meta',String(d.at).slice(0,16).replace('T',' ')));
+    item.appendChild(head);
+    if(d.reason) item.appendChild(el('div','t',d.reason));
+    const after=d.params_after||{};
+    const chg=Object.keys(after).map(k=>k+'='+after[k]);
+    if(chg.length) item.appendChild(el('div','t','参数：'+chg.join(' · ')));
+    box.appendChild(item);
+  });
+}
+function renderControlLog(list){
+  const box=document.getElementById('ctl-log'); box.replaceChildren();
+  if(!list||!list.length){box.appendChild(el('div','empty','暂无干预记录')); return;}
+  list.forEach(d=>{
+    const item=el('div','meta-item');
+    item.appendChild(el('div',null,(d.at||'—')+' · by '+(d.by||'—')+(d.version?(' · v'+d.version):'')));
+    const changed=d.changed||{};
+    const chg=Object.keys(changed).map(k=>k+' '+(changed[k]&&changed[k].from)+' → '+(changed[k]&&changed[k].to));
+    if(chg.length) item.appendChild(el('div','t',chg.join('；')));
+    if(d.reason) item.appendChild(el('div','t',d.reason));
+    box.appendChild(item);
+  });
+}
+async function loadControl(){
+  try{
+    const resp=await fetch('/api/control?token='+encodeURIComponent(token),{cache:'no-store'});
+    if(!resp.ok) throw new Error('HTTP '+resp.status);
+    const d=await resp.json();
+    const c=d.control||{};
+    text('ctl-state', c.paused?('暂停中 · v'+(c.version||0)):('运行中 · v'+(c.version||0)));
+    if(document.activeElement!==document.getElementById('ctl-epochs')) document.getElementById('ctl-epochs').value=c.epochs;
+    if(document.activeElement!==document.getElementById('ctl-lr')) document.getElementById('ctl-lr').value=c.lr;
+    if(document.activeElement!==document.getElementById('ctl-grad')) document.getElementById('ctl-grad').value=c.grad_accum;
+    if(document.activeElement!==document.getElementById('ctl-min-gain')) document.getElementById('ctl-min-gain').value=c.min_gain;
+    if(document.activeElement!==document.getElementById('ctl-samples')) document.getElementById('ctl-samples').value=c.samples;
+    renderDecisions(d.decisions||[]);
+    renderControlLog(d.control_log||[]);
+  }catch(e){
+    document.getElementById('ctl-decisions').replaceChildren(el('div','empty','控制台加载失败：'+e.message));
+  }
+}
+async function postControl(payload){
+  const msg=document.getElementById('ctl-msg');
+  msg.className='ctl-msg';
+  try{
+    const resp=await fetch('/api/control',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(payload),cache:'no-store'});
+    const data=await resp.json().catch(()=>({}));
+    if(!resp.ok){msg.classList.add('bad'); msg.textContent=data.error||('HTTP '+resp.status); return false;}
+    msg.classList.add('good'); msg.textContent=data.reply||'已更新';
+    await loadControl();
+    return true;
+  }catch(e){msg.classList.add('bad'); msg.textContent='请求失败：'+e.message; return false;}
+}
+document.getElementById('btn-pause').onclick=()=>postControl({action:'pause',by:'dashboard',reason:'看板手动暂停'});
+document.getElementById('btn-resume').onclick=()=>postControl({action:'resume',by:'dashboard',reason:'看板手动继续'});
+document.getElementById('btn-save').onclick=()=>{
+  const updates={
+    epochs:Number(document.getElementById('ctl-epochs').value),
+    lr:Number(document.getElementById('ctl-lr').value),
+    grad_accum:Number(document.getElementById('ctl-grad').value),
+    min_gain:Number(document.getElementById('ctl-min-gain').value),
+    samples:Number(document.getElementById('ctl-samples').value),
+  };
+  postControl({action:'set',updates:updates,by:'dashboard',reason:'看板手动调参'});
+};
+
+/* ── 训练报告存档 ── */
+async function loadReports(){
+  try{
+    const resp=await fetch('/api/reports?token='+encodeURIComponent(token),{cache:'no-store'});
+    if(!resp.ok) throw new Error('HTTP '+resp.status);
+    const d=await resp.json();
+    const items=d.items||[];
+    text('rep-meta','共 '+items.length+' 份报告');
+    const box=document.getElementById('rep-list'); box.replaceChildren();
+    if(!items.length){box.appendChild(el('div','empty','还没有已生成的训练报告（监督线每轮结束后写入）')); return;}
+    items.forEach(r=>{
+      const row=el('div','rep-row');
+      row.appendChild(el('span','rd-no', r.title||('第 '+r.round+' 轮')));
+      if(r.score!=null) row.appendChild(el('span','rd-meta','综合分 '+Number(r.score).toFixed(4)));
+      row.appendChild(el('span','badge '+(r.promoted?'good':'bad'), r.promoted?'晋升':'未晋升'));
+      row.appendChild(el('span','rd-meta',(r.size||0)+' B'));
+      if(r.updated_at) row.appendChild(el('span','rd-meta',String(r.updated_at).slice(0,16).replace('T',' ')));
+      row.onclick=()=>openReport(r.round);
+      box.appendChild(row);
+    });
+  }catch(e){
+    document.getElementById('rep-list').replaceChildren(el('div','empty','报告列表加载失败：'+e.message));
+  }
+}
+async function openReport(round){
+  const body=document.getElementById('rep-modal-body');
+  document.getElementById('rep-modal-title').textContent='第 '+round+' 轮训练报告';
+  body.textContent='加载中…';
+  document.getElementById('rep-modal').classList.remove('hidden');
+  try{
+    const resp=await fetch('/api/report?round='+encodeURIComponent(round)+'&token='+encodeURIComponent(token),{cache:'no-store'});
+    const d=await resp.json().catch(()=>({}));
+    if(!resp.ok){body.textContent=d.error||('HTTP '+resp.status); return;}
+    body.innerHTML=renderMarkdown(d.markdown||'');
+  }catch(e){body.textContent='加载失败：'+e.message;}
+}
+document.getElementById('rep-modal-close').onclick=()=>document.getElementById('rep-modal').classList.add('hidden');
+document.getElementById('rep-modal').addEventListener('click',e=>{
+  if(e.target.id==='rep-modal') e.currentTarget.classList.add('hidden');
+});
+
+/* ── 原有策略 × 模型调优进度 ── */
+function pnum(v, digits){
+  if(v===null||v===undefined||isNaN(v)) return '—';
+  return Number(v).toFixed(digits===undefined?2:digits)+'%';
+}
+function renderScoreChart(t){
+  const box=document.getElementById('pg-chart');
+  const series=(t.series||[]).filter(x=>x.score!=null);
+  if(!series.length){box.replaceChildren(el('div','empty','还没有可画的评分轮次')); return;}
+  const w=600,h=170,pad={l:38,r:14,t:12,b:24};
+  const vals=series.map(x=>Number(x.score));
+  let lo=Math.min(...vals), hi=Math.max(...vals);
+  if(t.baseline_score!=null){lo=Math.min(lo,t.baseline_score); hi=Math.max(hi,t.baseline_score);}
+  const span=Math.max(hi-lo,0.03); lo-=span*0.15; hi+=span*0.15;
+  const x=i=>pad.l+(series.length===1?0:i*(w-pad.l-pad.r)/(series.length-1));
+  const y=v=>pad.t+(hi-v)/(hi-lo)*(h-pad.t-pad.b);
+  const pts=series.map((p,i)=>x(i).toFixed(1)+','+y(p.score).toFixed(1)).join(' ');
+  let grid='';
+  for(let k=0;k<=3;k++){
+    const v=lo+(hi-lo)*k/3, yy=y(v);
+    grid+='<line x1="'+pad.l+'" y1="'+yy.toFixed(1)+'" x2="'+(w-pad.r)+'" y2="'+yy.toFixed(1)+'" stroke="#28344d" stroke-width="1"/>'
+        +'<text x="'+(pad.l-6)+'" y="'+(yy+4).toFixed(1)+'" fill="#8c9ab3" font-size="10" text-anchor="end">'+v.toFixed(2)+'</text>';
+  }
+  let base='';
+  if(t.baseline_score!=null && t.baseline_score>=lo && t.baseline_score<=hi){
+    const by=y(t.baseline_score).toFixed(1);
+    base='<line x1="'+pad.l+'" y1="'+by+'" x2="'+(w-pad.r)+'" y2="'+by+'" stroke="#fbbf24" stroke-width="1" stroke-dasharray="5 4"/>'
+       +'<text x="'+(w-pad.r)+'" y="'+(Number(by)-4)+'" fill="#fbbf24" font-size="10" text-anchor="end">基准 '+Number(t.baseline_score).toFixed(4)+'</text>';
+  }
+  const dots=series.map((p,i)=>'<circle cx="'+x(i).toFixed(1)+'" cy="'+y(p.score).toFixed(1)+'" r="'+(p.promoted?4:2.5)+'" fill="'+(p.promoted?'#4ade80':'#6ea8fe')+'"/>').join('');
+  const first=series[0].round, last=series[series.length-1].round;
+  box.innerHTML='<svg viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none">'+grid+base
+    +'<polyline points="'+pts+'" fill="none" stroke="#6ea8fe" stroke-width="2"/>'+dots
+    +'<text x="'+pad.l+'" y="'+(h-6)+'" fill="#8c9ab3" font-size="10">第 '+first+' 轮</text>'
+    +'<text x="'+(w-pad.r)+'" y="'+(h-6)+'" fill="#8c9ab3" font-size="10" text-anchor="end">第 '+last+' 轮</text></svg>';
+}
+function renderProgress(d){
+  const b=d.baseline||{}, ml=d.ml_reference||{}, c=d.candidate||{}, t=d.tuning||{};
+  text('pg-asof','更新 '+(d.generated_at||'—').replace('T',' ').slice(0,19));
+  const head=document.getElementById('pg-headline');
+  head.textContent=(d.verdict&&d.verdict.headline)||'—';
+  head.className='verdict'+((d.verdict&&(d.verdict.candidate_oos_positive||d.verdict.tuning_improved))?' good':'');
+  text('pg-base-annual',pnum(b.annual_return));
+  const range=b.annual_range||[];
+  text('pg-base-meta','区间 '+(range.length?pnum(range[0])+' ~ '+pnum(range[1]):'—')
+    +' · '+(b.total_trades||'—')+' 笔 · 胜率 '+(b.win_rate!=null?Number(b.win_rate).toFixed(1)+'%':'—'));
+  text('pg-ml-annual',pnum(ml.annual_return));
+  text('pg-ml-meta','回撤 '+pnum(ml.max_drawdown)+' · 夏普 '+(ml.sharpe!=null?Number(ml.sharpe).toFixed(2):'—')
+    +' · 120 股 · 非策略结论');
+  const bi=c.best_in_sample||{}, bo=c.best_oos||{};
+  text('pg-cand',(bi.annual_return!=null?pnum(bi.annual_return):'—')+' / '+(bo.annual_return!=null?pnum(bo.annual_return):'—'));
+  text('pg-cand-meta',(c.name||'—')+' · 回撤 '+pnum(bi.max_drawdown)+' / '+pnum(bo.max_drawdown)
+    +' · 夏普 '+(bi.sharpe!=null?Number(bi.sharpe).toFixed(2):'—')+' / '+(bo.sharpe!=null?Number(bo.sharpe).toFixed(2):'—'));
+  text('pg-tune',(t.rounds||0)+' 轮 · 晋升 '+(t.promoted||0));
+  const maxs=t.max_score!=null?Number(t.max_score).toFixed(4):'—';
+  const base=t.baseline_score!=null?Number(t.baseline_score).toFixed(4):'—';
+  text('pg-tune-meta','最高 '+maxs+' · 基准 '+base+' · 门槛 +'+Number(t.gate||0.02).toFixed(2)
+    +((t.max_score!=null&&t.baseline_score!=null&&t.max_score<=t.baseline_score)?'（未超过）':'')
+    +((t.identical_to_baseline)?(' · 同分 '+t.identical_to_baseline+' 轮'):''));
+  const btbody=document.getElementById('pg-base-table');
+  btbody.replaceChildren();
+  ((b.folds)||[]).forEach(f=>{
+    const tr=document.createElement('tr');
+    const win=(f.window||[]).join(' ~ ');
+    [win,pnum(f.annual_return),pnum(f.max_drawdown),
+     (f.sharpe!=null?Number(f.sharpe).toFixed(2):'—'),
+     (f.win_rate!=null?Number(f.win_rate).toFixed(1)+'%':'—'),(f.trades||'—')]
+      .forEach(v=>tr.appendChild(el('td',null,String(v==null?'—':v))));
+    btbody.appendChild(tr);
+  });
+  if(!btbody.children.length) btbody.appendChild(el('tr',null,'暂无 B1 分折数据'));
+  const tbody=document.getElementById('pg-table');
+  tbody.replaceChildren();
+  ((c.backtests)||[]).forEach(r=>{
+    const tr=document.createElement('tr');
+    if(String(r.segment||'').indexOf('样本外')>=0) tr.className='oos';
+    [r.segment,r.key,pnum(r.annual_return),pnum(r.max_drawdown),
+     (r.sharpe!=null?Number(r.sharpe).toFixed(2):'—'),
+     (r.win_rate!=null?Number(r.win_rate).toFixed(1)+'%':'—'),(r.trades||'—')]
+      .forEach(v=>tr.appendChild(el('td',null,String(v==null?'—':v))));
+    tbody.appendChild(tr);
+  });
+  if(!tbody.children.length) tbody.appendChild(el('tr',null,'暂无候选验证数据'));
+  const lines=document.getElementById('pg-lines');
+  lines.replaceChildren(...((d.verdict&&d.verdict.lines)||[]).map(x=>el('div',null,x)));
+  text('pg-chart-meta','最近 '+((t.series||[]).length)+' 轮 · 绿点=晋升');
+  renderScoreChart(t);
+}
+async function loadProgress(){
+  try{
+    const resp=await fetch('/api/progress?token='+encodeURIComponent(token),{cache:'no-store'});
+    if(!resp.ok) throw new Error('HTTP '+resp.status);
+    renderProgress(await resp.json());
+  }catch(e){
+    const head=document.getElementById('pg-headline');
+    head.className='verdict'; head.textContent='进度数据加载失败：'+e.message;
+  }
+}
+
+/* ── 分页控制 ── */
+document.getElementById('pg-prev').onclick=()=>{ if(pg.page>1){pg.page--; renderRoundPage();} };
+document.getElementById('pg-next').onclick=()=>{ pg.page++; renderRoundPage(); };
+document.getElementById('pg-go').onclick=()=>{
+  const v=parseInt(document.getElementById('pg-jump').value,10);
+  if(v>=1){pg.page=v; renderRoundPage();}
+};
+document.getElementById('pg-only-promoted').onchange=e=>{pg.onlyPromoted=e.target.checked; pg.page=1; renderRoundPage();};
+document.getElementById('pg-only-error').onchange=e=>{pg.onlyError=e.target.checked; pg.page=1; renderRoundPage();};
+
+/* ── 因子组合实验室 ── */
+let labPool=[];
+let labSelected=[];
+function buildLab(){
+  const wrap=el('div');
+  wrap.innerHTML=
+    '<div class="lab-grid">'+
+      '<div class="lab-col"><h3>因子库（拖拽到右侧，或点 + 加入）</h3>'+
+        '<div class="lab-toolbar"><input id="lab-search" type="search" placeholder="搜索名称 / 表达式">'+
+        '<select id="lab-cat"><option value="">全部分类</option></select></div>'+
+        '<div class="lab-pool" id="lab-pool"></div>'+
+      '</div>'+
+      '<div class="lab-col"><h3>已选因子槽位（可拖拽排序、可移除）</h3>'+
+        '<div class="lab-slots" id="lab-slots"></div>'+
+      '</div>'+
+    '</div>'+
+    '<div class="lab-opts">'+
+      '<label>运算符 <select id="lab-op"><option value="mean">均值合成</option><option value="mul">连乘</option><option value="diff">差值（首因子 − 其余均值）</option><option value="gate">门控（首因子门控其余）</option></select></label>'+
+      '<label>Top N <input type="number" id="lab-topn" value="15" min="1" max="50"></label>'+
+      '<label>股票数 <input type="number" id="lab-stocks" value="60" min="10" max="500"></label>'+
+      '<label><input type="checkbox" id="lab-quick" checked> 快速区间</label>'+
+      '<button class="btn resume" id="lab-run" type="button">运行组合回测</button>'+
+    '</div>'+
+    '<div class="lab-result" id="lab-result"><div class="lab-msg">选 2-6 个因子后运行组合回测。</div></div>';
+  return wrap;
+}
+function renderLabPool(){
+  const q=(document.getElementById('lab-search').value||'').toLowerCase();
+  const cat=document.getElementById('lab-cat').value;
+  const box=document.getElementById('lab-pool');
+  const sel=document.getElementById('lab-cat');
+  const cats=[...new Set(labPool.map(f=>f.cat||'其他'))].sort();
+  if(sel.options.length!==cats.length+1){
+    const keep=sel.value;
+    sel.replaceChildren(el('option',null,'全部分类'));
+    cats.forEach(c=>sel.appendChild(el('option',null,c)));
+    sel.value=keep||'';
+  }
+  box.replaceChildren();
+  const rows=labPool.filter(f=>(!cat||f.cat===cat)
+    &&(!q||(f.name||'').toLowerCase().includes(q)||(f.expression||'').toLowerCase().includes(q)));
+  if(!rows.length){box.appendChild(el('div','empty','没有匹配的因子'));return;}
+  rows.forEach(f=>{
+    const row=el('div','lab-row'); row.draggable=true;
+    const left=el('div');
+    left.appendChild(el('div','nm',f.name||'(未命名)'));
+    left.appendChild(el('div','ex',f.expression||''));
+    row.appendChild(left);
+    row.appendChild(el('span','badge',f.cat||'其他'));
+    const add=el('button','add','+'); add.type='button';
+    add.onclick=()=>addLabFactor(f.id);
+    row.appendChild(add);
+    row.addEventListener('dragstart',e=>{try{e.dataTransfer.setData('text/plain',f.id);}catch(_){}});
+    box.appendChild(row);
+  });
+}
+function renderLabSlots(){
+  const box=document.getElementById('lab-slots'); box.replaceChildren();
+  if(!labSelected.length){box.appendChild(el('div','empty','还没选因子，从左侧拖入或点 + 加入'));return;}
+  labSelected.forEach((id,idx)=>{
+    const f=labPool.find(x=>x.id===id); if(!f) return;
+    const slot=el('div','lab-slot'); slot.draggable=true; slot.dataset.id=id;
+    slot.appendChild(el('span','rd-no','#'+(idx+1)));
+    slot.appendChild(el('span','nm',f.name||''));
+    const rm=el('button','rm','×'); rm.type='button';
+    rm.onclick=()=>{labSelected=labSelected.filter(x=>x!==id); renderLabSlots();};
+    slot.appendChild(rm);
+    slot.addEventListener('dragstart',e=>{try{e.dataTransfer.setData('text/plain','slot:'+id);}catch(_){}});
+    box.appendChild(slot);
+  });
+}
+function addLabFactor(id){
+  if(labSelected.includes(id)||labSelected.length>=6) return;
+  labSelected.push(id); renderLabSlots();
+}
+function reorderSlot(srcId, targetSlot){
+  if(!targetSlot||!srcId) return;
+  const tgt=targetSlot.dataset.id;
+  if(!tgt||tgt===srcId) return;
+  labSelected=labSelected.filter(x=>x!==srcId);
+  const i=labSelected.indexOf(tgt);
+  labSelected.splice(i>=0?i:labSelected.length,0,srcId);
+  renderLabSlots();
+}
+function initLab(){
+  document.getElementById('lab-search').oninput=renderLabPool;
+  document.getElementById('lab-cat').onchange=renderLabPool;
+  const slots=document.getElementById('lab-slots');
+  slots.addEventListener('dragover',e=>{e.preventDefault(); slots.classList.add('drag-over');});
+  slots.addEventListener('dragleave',()=>slots.classList.remove('drag-over'));
+  slots.addEventListener('drop',e=>{
+    e.preventDefault(); slots.classList.remove('drag-over');
+    const data=e.dataTransfer.getData('text/plain')||'';
+    if(data.startsWith('slot:')){ reorderSlot(data.slice(5), e.target.closest('.lab-slot')); return; }
+    if(data) addLabFactor(data);
+  });
+  document.getElementById('lab-run').onclick=runLabBacktest;
+  loadLabPool();
+}
+async function loadLabPool(){
+  try{
+    const resp=await fetch('/api/factors?token='+encodeURIComponent(token),{cache:'no-store'});
+    if(!resp.ok) throw new Error('HTTP '+resp.status);
+    const d=await resp.json(); labPool=d.items||[];
+    renderLabPool();
+  }catch(e){
+    const b=document.getElementById('lab-pool');
+    if(b) b.replaceChildren(el('div','empty','因子库加载失败：'+e.message));
+  }
+}
+function fmtLabPct(v,digits){
+  if(v===null||v===undefined||isNaN(v)) return '—';
+  return (v*100).toFixed(digits===undefined?2:digits)+'%';
+}
+async function runLabBacktest(){
+  const out=document.getElementById('lab-result');
+  if(labSelected.length<2){ out.replaceChildren(el('div','lab-msg bad','请至少选 2 个因子')); return; }
+  const payload={
+    factor_ids:labSelected,
+    op:document.getElementById('lab-op').value,
+    top_n:Number(document.getElementById('lab-topn').value)||15,
+    stocks:Number(document.getElementById('lab-stocks').value)||60,
+    quick:document.getElementById('lab-quick').checked,
+  };
+  out.replaceChildren(el('div','lab-msg','回测中…（单飞回测，请勿重复提交）'));
+  try{
+    const resp=await fetch('/api/combo_backtest',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(payload),cache:'no-store'});
+    const d=await resp.json().catch(()=>({}));
+    if(!resp.ok||!d.ok){ out.replaceChildren(el('div','lab-msg bad',d.error||('HTTP '+resp.status))); return; }
+    renderLabResult(d);
+  }catch(e){ out.replaceChildren(el('div','lab-msg bad','请求失败：'+e.message)); }
+}
+function renderLabResult(d){
+  const m=d.metrics||{};
+  const box=document.getElementById('lab-result');
+  box.replaceChildren();
+  const cards=el('div','lab-metrics');
+  [['年化',fmtLabPct(m.annual_return)],['回撤',fmtLabPct(m.max_drawdown)],
+   ['夏普',m.sharpe!=null?Number(m.sharpe).toFixed(2):'—'],
+   ['胜率',fmtLabPct(m.win_rate,1)],['笔数',m.trades??'—']]
+    .forEach(([k,v])=>{const c=el('div','lab-metric');c.appendChild(el('div','k',k));c.appendChild(el('div','v',v));cards.appendChild(c);});
+  box.appendChild(cards);
+  box.appendChild(el('div','lab-expr',d.expression||''));
+  box.appendChild(el('div','lab-msg good',(d.name||'')+' · 耗时 '+(d.elapsed_s!=null?d.elapsed_s+'s':'—')
+    +(d.item_id?(' · 档案 '+d.item_id):'')));
+}
+
+// ---- 分区标签页：把长页面切成 5 块，默认只看概览 ----
+(function layoutTabs(){
+  const wrap=document.querySelector('.wrap');
+  if(!wrap) return;
+  const pick=sel=>document.querySelector(sel);
+  const firstCards=wrap.querySelector(':scope > .cards');
+  const groupOf=sel=>{ const n=pick(sel); return n?(n.closest('.section')||n):null; };
+  const groups={
+    overview:[pick('#progress'), firstCards, pick('#badges'), pick('#stats')],
+    ops:[groupOf('#ops-panel')],
+    results:[groupOf('#rounds-detail'), groupOf('#rows'), groupOf('#sc-stats')],
+    control:[groupOf('#ctl-epochs')],
+    reports:[groupOf('#rep-list')],
+    logs:[groupOf('#logs')],
+  };
+  const footer=wrap.querySelector('footer');
+  const panes={};
+  Object.keys(groups).forEach(id=>{
+    const pane=document.createElement('div');
+    pane.className='pane'+(id==='overview'?' on':'');
+    pane.dataset.tab=id;
+    wrap.insertBefore(pane,footer);
+    panes[id]=pane;
+    (groups[id]||[]).filter(Boolean).forEach(node=>pane.appendChild(node));
+  });
+
+  // 概览只留结论+摘要+走势；两张明细表挪到「训练成果」，避免首屏堆表
+  const prog=pick('#progress');
+  const movePair=(kw,target)=>{
+    if(!prog||!target) return;
+    const heads=[...prog.querySelectorAll('.head')];
+    const head=heads.find(h=>h.textContent.indexOf(kw)>=0);
+    if(!head) return;
+    const table=head.nextElementSibling;
+    target.appendChild(head);
+    if(table&&table.tagName==='TABLE') target.appendChild(table);
+  };
+  movePair('冻结规则分折',panes.results);
+  movePair('候选因子验证',panes.results);
+
+  if(panes.reports){
+    const gap=document.createElement('div');
+    gap.className='rep-gap'; gap.id='rep-gap';
+    gap.textContent='正在核对报告完整性…';
+    panes.reports.insertBefore(gap,panes.reports.firstChild);
+  }
+
+  const nav=document.getElementById('tabs');
+  if(!nav) return;
+  const setTab=id=>{
+    if(!panes[id]) id='overview';
+    Object.keys(panes).forEach(k=>panes[k].classList.toggle('on',k===id));
+    nav.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.tab===id));
+    try{ localStorage.setItem('qwen_tab',id); }catch(e){}
+    try{
+      const u=new URLSearchParams(location.search); u.set('tab',id);
+      history.replaceState(null,'','?'+u.toString());
+    }catch(e){}
+    if(id==='reports') checkReportGaps();
+    window.scrollTo(0,0);
+  };
+  nav.addEventListener('click',e=>{
+    const b=e.target.closest('button');
+    if(b) setTab(b.dataset.tab);
+  });
+  let saved='overview';
+  try{ saved=qs.get('tab')||localStorage.getItem('qwen_tab')||'overview'; }catch(e){}
+  setTab(saved);
+  window.__setTab=setTab;
+})();
+
+(function reorganizeResults(){
+  const pane=document.querySelector('.pane[data-tab="results"]');
+  if(!pane) return;
+  const kids=[...pane.children];
+  const find=sel=>kids.find(n=>n.querySelector&&n.querySelector(sel));
+  const secRounds=find('#rounds-detail');
+  const secRows=find('#rows');
+  const secSide=find('#sc-stats');
+  const mkSeg=(title,open)=>{
+    const d=el('details','seg'); if(open) d.open=true;
+    d.appendChild(el('summary',null,title));
+    const body=el('div','seg-body'); d.appendChild(body);
+    pane.appendChild(d); return body;
+  };
+  const bodyR=mkSeg('轮次与因子 · 分页浏览',true);
+  if(secRows) bodyR.appendChild(secRows);
+  if(secRounds) bodyR.appendChild(secRounds);
+  const bodyS=mkSeg('因子侧链 · 组合回测',false);
+  if(secSide) bodyS.appendChild(secSide);
+  const bodyL=mkSeg('因子组合实验室',false);
+  bodyL.appendChild(buildLab());
+  initLab();
+})();
+
+async function checkReportGaps(){
+  try{
+    const resp=await fetch('/api/reports?token='+encodeURIComponent(token),{cache:'no-store'});
+    if(!resp.ok) return;
+    const d=await resp.json();
+    const items=(d.items||[]).filter(x=>x&&x.round!=null);
+    const max=items.reduce((m,x)=>Math.max(m,Number(x.round)||0),0);
+    const have=new Set(items.filter(x=>x.exists!==false).map(x=>Number(x.round)));
+    const miss=[];
+    for(let i=1;i<=max;i++) if(!have.has(i)) miss.push(i);
+    if(!have.size) return;
+    const cnt=document.getElementById('tab-rep-cnt');
+    if(cnt) cnt.textContent=' '+have.size;
+    const gap=document.getElementById('rep-gap');
+    if(gap){
+      if(miss.length){
+        gap.textContent='报告缺 '+miss.length+' 轮：第 '+miss.join('、')+' 轮（其余 '+have.size+' 轮已归档）';
+        gap.style.borderLeftColor='var(--warn)';
+      }else{
+        gap.textContent='报告完整：第 1–'+max+' 轮共 '+have.size+' 份，点任意一行看全文。';
+        gap.style.borderLeftColor='var(--good)';
+      }
+    }
+  }catch(e){}
+}
+setInterval(checkReportGaps, 30000);
+
+function fmtSec(sec){
+  if(sec===null||sec===undefined||isNaN(sec)) return '—';
+  const s=Math.max(0,Math.round(sec));
+  if(s<90) return s+'s';
+  if(s<5400) return (s/60).toFixed(1)+'min';
+  return (s/3600).toFixed(1)+'h';
+}
+function hhmmss(iso){
+  if(!iso) return '—';
+  const t=String(iso).replace('T',' ');
+  return t.length>=19 ? t.slice(11,19) : t;
+}
+function fillRows(id, rows, emptyText){
+  const box=document.getElementById(id);
+  if(!box) return;
+  if(!rows||!rows.length){ box.replaceChildren(el('div','empty',emptyText||'暂无')); return; }
+  box.replaceChildren(...rows.map(r=>el('div','ev',r)));
+}
+async function loadOps(){
+  try{
+    const resp=await fetch('/api/ops?token='+encodeURIComponent(token),{cache:'no-store'});
+    if(!resp.ok) throw new Error('HTTP '+resp.status);
+    renderOps(await resp.json());
+  }catch(e){
+    text('ops-asof','作业看板加载失败：'+e.message);
+  }
+}
+function renderOps(d){
+  const w=d.workers||{}, q=d.queue||{}, dp=d.dispatcher||{}, nx=d.next||{};
+  const sessions=w.sessions||[];
+  text('ops-asof','截至 '+(d.asof||'').replace('T',' ')+' · 每 5 秒刷新');
+  text('ops-workers', (w.count||0)+' 路');
+  text('ops-workers-meta', w.probe_ok===false ? ('进程探针不可用：'+(w.probe_error||'')) :
+       (sessions.length ? sessions.map(s=>s.role).join(' / ') : '没有会话在跑'));
+  const live=q.in_progress;
+  text('ops-slot', live ? ('占用 · '+live.id) : '空着');
+  text('ops-slot-meta', live ? ('已跑 '+fmtSec(live.elapsed_s)+' · '+hhmmss(live.claimed_at)+' 认领 · '+live.claimed_by)
+                             : '队列里有活就会立刻被认领');
+  const dstate={idle:'空闲轮询',working:'等 tick 返回',offline:'掉线',unknown:'未知'}[dp.state||'unknown'];
+  text('ops-disp', (dp.alive?'活着 · ':'离线 · ')+dstate);
+  text('ops-disp-meta','pid '+(dp.pid||'—')+' · 今日唤起 '+(dp.launches_today||0)+'/'+(dp.max_per_day||12)+
+       ' · 心跳 '+fmtSec(dp.heartbeat_age_s));
+  const c=q.counts||{};
+  const total=(c.done||0)+(c.failed||0)+(c.pending||0)+(c.in_progress||0);
+  const today=q.today||{};
+  text('ops-queue', (c.done||0)+' 完成 / '+(q.pending||0)+' 待办');
+  text('ops-queue-meta','共 '+total+' 条 · 今日 '+(today.done||0)+' 完成 · '+(today.failed||0)+' 失败 · 延期 '+(q.deferred||0));
+
+  fillRows('ops-sessions',
+    sessions.map(s=>'pid '+s.pid+' · '+s.role+' · 已跑 '+fmtSec(s.age_s)+' · 起 '+hhmmss(s.created_at)),
+    w.probe_ok===false ? '进程探针不可用' : '没有会话在跑');
+
+  const nextRows=[];
+  if(nx.cron_in_s!==null && nx.cron_in_s!==undefined) nextRows.push('巡检 cron：'+fmtSec(nx.cron_in_s)+' 后（:25 / :55）');
+  if(nx.dispatcher_in_s!==null && nx.dispatcher_in_s!==undefined){
+    nextRows.push('派工器：'+(nx.dispatcher_in_s>0 ? fmtSec(nx.dispatcher_in_s)+' 后冷却结束' : '冷却已过，队列一空就能唤起'));
+  }
+  if(dp.switch_off) nextRows.push('停机开关 .dispatcher_off 存在 → 派工器不会再点火');
+  fillRows('ops-next', nextRows, '暂无');
+
+  const recent=q.recent||[];
+  text('ops-recent-meta','近 '+recent.length+' 条');
+  fillRows('ops-recent',
+    recent.map(r=>r.id+' · '+(r.status==='done'?'完成':'失败')+' · 用时 '+fmtSec(r.duration_s)+
+                   ' · '+hhmmss(r.closed_at)+' · '+(r.title||'')),
+    '还没有收尾记录');
+}
+
+tick(); setInterval(tick, 2000);
+loadHistory(); setInterval(loadHistory, 30000);
+loadSidechain(); setInterval(loadSidechain, 30000);
+loadControl(); setInterval(loadControl, 15000);
+loadReports(); setInterval(loadReports, 15000);
+loadProgress(); setInterval(loadProgress, 30000);
+loadOps(); setInterval(loadOps, 5000);
+</script>
+</body>
+</html>

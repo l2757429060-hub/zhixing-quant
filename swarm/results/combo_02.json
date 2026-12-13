@@ -1,0 +1,93 @@
+{
+  "batch_id": 2,
+  "combo_name": "strategy_combos",
+  "results": [
+    {
+      "sharpe": 0.22,
+      "return_pct": 1.7,
+      "trades": 59,
+      "max_drawdown": "-6.66%",
+      "by_strategy": {
+        "碗口反弹策略": {
+          "trades": 59,
+          "win_rate": 35.6,
+          "total_pnl_pct": 19.1
+        }
+      },
+      "resonance_count": 0,
+      "co_signal_count": 0,
+      "elapsed_sec": 124.9,
+      "combo_params": {
+        "tilt": "neutral",
+        "_label": "B1_LowVol_tilt:tilt=neutral",
+        "_strategies": [
+          "BowlReboundStrategy",
+          "LowVolDividendStrategy"
+        ],
+        "_combo_name": "B1_LowVol_tilt"
+      },
+      "combo_idx": 1,
+      "combo_label": "B1_LowVol_tilt:tilt=neutral"
+    },
+    {
+      "sharpe": 0.22,
+      "return_pct": 1.7,
+      "trades": 59,
+      "max_drawdown": "-6.66%",
+      "by_strategy": {
+        "碗口反弹策略": {
+          "trades": 59,
+          "win_rate": 35.6,
+          "total_pnl_pct": 19.1
+        }
+      },
+      "resonance_count": 0,
+      "co_signal_count": 0,
+      "elapsed_sec": 135.1,
+      "combo_params": {
+        "tilt": "bear",
+        "_label": "B1_LowVol_tilt:tilt=bear",
+        "_strategies": [
+          "BowlReboundStrategy",
+          "LowVolDividendStrategy"
+        ],
+        "_combo_name": "B1_LowVol_tilt"
+      },
+      "combo_idx": 2,
+      "combo_label": "B1_LowVol_tilt:tilt=bear"
+    },
+    {
+      "sharpe": -0.23,
+      "return_pct": -3.68,
+      "trades": 118,
+      "max_drawdown": "-12.08%",
+      "by_strategy": {
+        "碗口反弹策略": {
+          "trades": 59,
+          "win_rate": 35.6,
+          "total_pnl_pct": 19.1
+        },
+        "砖型图策略": {
+          "trades": 59,
+          "win_rate": 35.6,
+          "total_pnl_pct": -39.3
+        }
+      },
+      "resonance_count": 0,
+      "co_signal_count": 0,
+      "elapsed_sec": 215.4,
+      "combo_params": {
+        "b1_resonance": true,
+        "_label": "B1_Brick_B2:b1_resonance=True",
+        "_strategies": [
+          "BowlReboundStrategy",
+          "BrickChartStrategy",
+          "SingleNeedleStrategy"
+        ],
+        "_combo_name": "B1_Brick_B2"
+      },
+      "combo_idx": 3,
+      "combo_label": "B1_Brick_B2:b1_resonance=True"
+    }
+  ]
+}

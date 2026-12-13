@@ -1,0 +1,41 @@
+{
+  "schema": "sidechain_picks/v1",
+  "exp": "_baseline",
+  "stage": "production",
+  "trade_date": "2026-12-05",
+  "generated_at": "2026-12-08T05:00:00+08:00",
+  "status": "ok",
+  "blocked_reasons": [],
+  "data_cutoff": {
+    "as_of": "2026-12-05",
+    "last_bar_date": "2026-12-05",
+    "universe": 40,
+    "n_scored": 0,
+    "scored_codes_n": 0
+  },
+  "top": [
+    {
+      "code": "600025",
+      "score": 9.9,
+      "name": "600025"
+    }
+  ],
+  "baseline_top": [],
+  "reconciliation": {
+    "baseline_top_n": 0,
+    "baseline_source": "self_copy",
+    "baseline_overlap": null,
+    "baseline_overlap_codes": [],
+    "n_scored": 0,
+    "scored_codes_n": 0,
+    "turnover_vs_prev": null,
+    "turnover_denominator": null,
+    "turnover_prev_n": null,
+    "prev_picks_date": null
+  },
+  "safety": {
+    "read_only": true,
+    "affects_main_flow": false,
+    "touches_strategy_pkg": false
+  }
+}

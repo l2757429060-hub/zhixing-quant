@@ -1,0 +1,222 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+venv/
+ENV/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Data files (large, should not be committed)
+# 两层口径：data/ = 本地原始数据与运行证据（21GB 级，全部忽略）；
+# reports/ = 留档层，只收 .md 与小型 .json（当前 62 个文件、最大 0.73MB）。
+data/
+!data/.gitkeep
+
+# 探针/自检类产物只落 data/probe/（协议 v2）；data/ 已整体忽略，这里显式留口径，
+# 探针快照一律不许写 data/logs/（2026-12-07 probe_write/probe_edit 事故）。
+data/probe/
+
+# Logs
+logs/
+*.log
+
+# Environment
+.env
+
+# Config with sensitive info (user should create their own)
+config/config.yaml
+config/config_local.yaml
+config/github.yaml
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# Pytest
+.pytest_cache/
+.coverage
+htmlcov/
+
+# One-off scripts (not part of main workflow)
+fix_market_cap.py
+
+# AI module secrets
+ai_selector/api_key.txt
+.cache/
+
+# Runtime artifacts (generated reports / debug dumps)
+nohup.out
+ai_selector/*.txt
+
+# 第三方内嵌仓库（独立 remote，不入主仓库）
+tdx-api/
+
+# 本地运行时数据
+trades.json
+skills-lock.json
+
+# Claude Code / claude-mem 本地配置与安装的 skill
+.claude/
+.agents/
+
+# 大文件参考资料（书籍/图片/文稿，数百 MB，不入 git；只保留提取的 .md 文本）
+ai_selector/references/**/*.pdf
+ai_selector/references/**/*.epub
+ai_selector/references/**/*.jpg
+ai_selector/references/**/*.jpeg
+ai_selector/references/**/*.png
+ai_selector/references/**/*.txt
+ai_selector/references/**/*.docx
+
+# 沙箱/pytest 残留临时目录（权限锁死无法删除）
+.pytest_tmp*
+.phase2_pytest_tmp*
+
+# Agent 工作区内部数据
+.workbuddy/
+
+# 本地备份（体积大，不入库）
+backups/
+
+# 自动化巡检临时输出
+automation_tmp/
+
+# pytest 临时运行输出
+.pt_run*
+
+# 运行时输出与原始数据（本地证据，不入库）
+reports/pytest_*/
+reports/compass_amv_auto/
+reports/original_amv_backtest_*/
+reports/research_journal/
+reports/compass_raw_*/
+reports/agent_change_log.md
+
+# web 网关日志
+webui/gateway.log
+
+# 留档层只收文本与小型 json；二进制产物一律留在 data/（已整体忽略）
+reports/**/*.parquet
+reports/**/*.pkl
+reports/**/*.npz
+reports/**/*.h5
+reports/**/*.zip
+reports/**/*.csv.gz
+
+# 派工器运行时状态（锁/心跳/停机开关，属于本机状态，不入库）
+ops/.dispatcher.lock
+ops/.dispatcher_state.json
+ops/.dispatcher_state.tmp
+ops/.dispatcher_off
+ops/.dispatcher_slots.json
+ops/.dispatcher_slots.tmp
+ops/.queue.lock
+ops/.dispatcher_wake
+ops/.dispatcher_wake.tmp
+ops/.agents_board.json
+ops/.board.lock
+ops/.collab_state.json
+ops/.collab_state.tmp
+ops/.git_write.lock
+ops/.modeltrain_paused
+ops/.sync_guard_state.json
+# 跨平台通道账（成功率/冷却/当日额度是本机运行时事实，换机器就该重新累积）
+ops/.platform_state.json
+ops/.platform_state.tmp
+ops/.platform_hub.lock
+# CLI 健康与交接账：健康是运行时；交接账在 data/worklog（已由 data/* 忽略）
+ops/.cli_health.json
+ops/paths.local.json
+
+# 22:35 快照验收判定（本机运行时账，与 dispatcher_state 同类，不入库；*.tmp 是原子写的中间态）
+ops/.forward_chain_state.json*
+
+# 一次性探针与临时产物（q-442）
+# 根目录的 tmp_* / .q*_dump.py 是排查用的草稿，一律不入库——否则每次排查都把 git status 弄脏，
+# 再被 _d_tmp_scripts 探测器当成新活补一条（q-225→q-439→q-448 就是这么循环的）。
+# 处置口径：值得复用的转正到 scripts/ + tests/（如 scripts/journal_stress.py）；
+# 一次性结论已进报告的移入 automation_tmp/（已忽略、移动可逆，不等于删除）。
+tmp_*.py
+tmp_*.json
+tmp_*.md
+tmp_*.txt
+tmp_*.log
+.q*_dump.py
+# 旧规则只认 «_dump.py» 结尾，`.q215dump.py` 这类逃了出来、长期挂在 git status 里（q-536）
+.q*dump.py
+
+# ==== 防丢口径（2026-12-07 追加）====
+# data/ 整体是 24.3GB 原始数据 + 运行证据，不能进 git；但其中「研究判断的原始凭证」
+# 体量极小、价值极高，必须入库，否则一旦磁盘损坏就永久丢失。
+!data/
+data/*
+!data/decisions/
+!data/decisions/**
+!data/rounds/
+!data/rounds/**
+# 周归档的大文件（journal/probe 快照）走 data_guard 的压缩归档 + 网盘，不进 git
+data/archive/
+# 临时垃圾，不许再污染 git status
+.tmp_ci/
+tmp/
+temp_fg_*.txt
+temp_*.txt
+reports/_*
+reports/unattended_ops.jsonl
+
+# 一次性运行态噪声（q-693 归因）：dispatcher 停机标记/备份/轮次锁，留盘不入库
+ops/.dispatcher.stopped.*
+ops/.dispatcher.stop.bak*
+ops/.dispatcher_slots.bak*
+ops/*.bak_*
+ops/*.bak.*
+data/rounds/.round.lock
+
+# ==== 运行态调度账本（q-714）====
+# queue/backlog 是状态机每次 claim/done 整份改写的本机账本，不入库：
+# 2026-12-08 实测 HEAD 落后工作区 596 条任务（142 vs 738），diff +16078 行，pull 必冲突。
+# 克隆后由 scripts/bootstrap.ps1 第 5 步生成空账本；回滚见 scripts/runtime_ledger_rollback.ps1。
+ops/queue.json
+ops/backlog.json
+# ==== 运行态调度账本结束 ====
+ops/data_manifest.json
+
+# --- 开源版追加：以下目录不入库 ---
+# 运行时产物与内部日志
+reports/
+data/decisions/
+data/rounds/
+# 第三方书籍/课程转录文本（版权原因不随仓库分发）
+ai_selector/references/**
+# 本机路径配置（使用 ops/paths.example.json）
+ops/paths.json
+ops/collab_devices.json

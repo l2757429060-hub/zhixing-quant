@@ -1,0 +1,107 @@
+{
+  "schema": "sidechain_picks/v1",
+  "exp": "_baseline",
+  "stage": "production",
+  "trade_date": "2026-12-03",
+  "generated_at": "2026-12-07T00:00:31+08:00",
+  "status": "ok",
+  "blocked_reasons": [],
+  "data_cutoff": {
+    "last_bar_date": "2026-12-03",
+    "universe": 300
+  },
+  "top": [
+    {
+      "code": "600025",
+      "score": 13.2,
+      "name": "600025"
+    },
+    {
+      "code": "601838",
+      "score": 4.6,
+      "name": "601838"
+    },
+    {
+      "code": "600801",
+      "score": 4.6,
+      "name": "600801"
+    },
+    {
+      "code": "603338",
+      "score": 4.6,
+      "name": "603338"
+    },
+    {
+      "code": "600007",
+      "score": 1.8,
+      "name": "600007"
+    },
+    {
+      "code": "002841",
+      "score": 1.8,
+      "name": "002841"
+    },
+    {
+      "code": "688139",
+      "score": 1.8,
+      "name": "688139"
+    }
+  ],
+  "baseline_top": [
+    {
+      "code": "600025",
+      "score": 13.2,
+      "name": "600025"
+    },
+    {
+      "code": "601838",
+      "score": 4.6,
+      "name": "601838"
+    },
+    {
+      "code": "600801",
+      "score": 4.6,
+      "name": "600801"
+    },
+    {
+      "code": "603338",
+      "score": 4.6,
+      "name": "603338"
+    },
+    {
+      "code": "600007",
+      "score": 1.8,
+      "name": "600007"
+    },
+    {
+      "code": "002841",
+      "score": 1.8,
+      "name": "002841"
+    },
+    {
+      "code": "688139",
+      "score": 1.8,
+      "name": "688139"
+    }
+  ],
+  "reconciliation": {
+    "baseline_top_n": 7,
+    "baseline_overlap": 7,
+    "baseline_overlap_codes": [
+      "002841",
+      "600007",
+      "600025",
+      "600801",
+      "601838",
+      "603338",
+      "688139"
+    ],
+    "turnover_vs_prev": 0.0,
+    "prev_picks_date": "2026-12-02"
+  },
+  "safety": {
+    "read_only": true,
+    "affects_main_flow": false,
+    "touches_strategy_pkg": false
+  }
+}

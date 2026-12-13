@@ -1,0 +1,8 @@
+# 独立训练环境依赖（.venv-torch）
+# CPU 版：pip install -r requirements-torch.txt
+# CUDA 版见 ml_factor/README.md
+torch==2.15.0
+pandas>=2.2
+numpy>=1.26
+pyyaml>=6
+requests>=2.31

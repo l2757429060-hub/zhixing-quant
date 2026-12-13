@@ -1,0 +1,15 @@
+{
+  "hash": "00c27485fd4ba9f5",
+  "full_hash": "4978b1ac09523e3765150d868db29d3c2ac12c8a7b5cfbfe46c2ef8a60fbcd27",
+  "full_hash_scope": "全部策略信号、匹配列表与共识排名，保留列表顺序；与副本匹配阶段的默认配置输出核对一致",
+  "score_version": "consensus-v2-tiebreak",
+  "signal_version": "causal-indicators-v1",
+  "change_reason": "2026-12-06 注册 4/3/3 桶两个袖套（LowVolTrendStrategy / PolicyLeaderStrategy）后，fixture 上新增 1 条 lowvol_trend 信号（000001），总信号 10→11，共识因多一个候选而重算。审阅证据：从全注册表输出中剔除两个新袖套后，summary hash 与旧基线 03857227ee319124 完全相等，即既有 6 个策略的信号数量与 top5 共识/匹配排序未变；full_hash 变化仅来自新增信号参与共识打分。同轮两次运行 hash 一致。",
+  "date": "2026-12-06",
+  "stats": {
+    "valid": 45,
+    "total_signals": 11,
+    "matched": 0,
+    "errors": 0
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "batch_id": 1,
+  "combo_name": "strategy_combos",
+  "results": [
+    {
+      "sharpe": 0.22,
+      "return_pct": 1.7,
+      "trades": 59,
+      "max_drawdown": "-6.66%",
+      "by_strategy": {
+        "碗口反弹策略": {
+          "trades": 59,
+          "win_rate": 35.6,
+          "total_pnl_pct": 19.1
+        }
+      },
+      "resonance_count": 0,
+      "co_signal_count": 0,
+      "elapsed_sec": 139.6,
+      "combo_params": {
+        "b1_resonance": true,
+        "_label": "B1_B2:b1_resonance=True",
+        "_strategies": [
+          "BowlReboundStrategy",
+          "SingleNeedleStrategy"
+        ],
+        "_combo_name": "B1_B2"
+      },
+      "combo_idx": 1,
+      "combo_label": "B1_B2:b1_resonance=True"
+    },
+    {
+      "sharpe": 0.22,
+      "return_pct": 1.7,
+      "trades": 59,
+      "max_drawdown": "-6.66%",
+      "by_strategy": {
+        "碗口反弹策略": {
+          "trades": 59,
+          "win_rate": 35.6,
+          "total_pnl_pct": 19.1
+        }
+      },
+      "resonance_count": 0,
+      "co_signal_count": 0,
+      "elapsed_sec": 147.7,
+      "combo_params": {
+        "b1_resonance": false,
+        "_label": "B1_B2:b1_resonance=False",
+        "_strategies": [
+          "BowlReboundStrategy",
+          "SingleNeedleStrategy"
+        ],
+        "_combo_name": "B1_B2"
+      },
+      "combo_idx": 2,
+      "combo_label": "B1_B2:b1_resonance=False"
+    },
+    {
+      "sharpe": 0.22,
+      "return_pct": 1.7,
+      "trades": 59,
+      "max_drawdown": "-6.66%",
+      "by_strategy": {
+        "碗口反弹策略": {
+          "trades": 59,
+          "win_rate": 35.6,
+          "total_pnl_pct": 19.1
+        }
+      },
+      "resonance_count": 0,
+      "co_signal_count": 0,
+      "elapsed_sec": 139.0,
+      "combo_params": {
+        "tilt": "bull",
+        "_label": "B1_LowVol_tilt:tilt=bull",
+        "_strategies": [
+          "BowlReboundStrategy",
+          "LowVolDividendStrategy"
+        ],
+        "_combo_name": "B1_LowVol_tilt"
+      },
+      "combo_idx": 3,
+      "combo_label": "B1_LowVol_tilt:tilt=bull"
+    }
+  ]
+}

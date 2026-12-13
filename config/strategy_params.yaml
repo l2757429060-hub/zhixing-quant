@@ -1,0 +1,106 @@
+B1PatternMatch:
+  lookback_days: 25
+  min_similarity: 60
+  tolerances:
+    drawdown: 15
+    j_value: 30
+    price_bias: 10
+    trend_ratio: 0.1
+    trend_spread: 10
+  top_n_results: 25
+  weights:
+    kdj_state: 0.2
+    price_shape: 0.25
+    trend_structure: 0.3
+    volume_pattern: 0.25
+DualMAStrategy:
+  fast: 5
+  slow: 20
+  # 基线策略 — 对标所有新策略的底线
+  # 当前: Sharpe +0.79, 高于B1的+0.56
+
+BowlReboundStrategy:
+  # reference_v1：硬门禁 + 事件引擎结构离场。旧收益数字不适用。
+  # M/N沿用原配置，未对新规则进行收益选优。
+  CAP: 4000000000
+  J_VAL: 12        # 普通B1参考条件：硬门禁
+  M: 20             # 历史结构与建仓量回溯窗口
+  M1: 14
+  M2: 28
+  M3: 57
+  M4: 114
+  N: 3.0            # 历史放量阳线相对前一日的量比
+  duokong_pct: 5    # 中性 (3~10均值+0.426)
+  macd:
+    enabled: true
+    fast: 12
+    signal: 9
+    signal_lookback: 21
+    slow: 26
+  prior_shrink_days: 5
+  short_pct: 3      # 中性 (2~5均值+0.426)
+BrickChartStrategy:
+  avoid_green: true
+  macd:
+    enabled: true
+    fast: 12
+    signal: 9
+    signal_lookback: 21
+    slow: 26
+    veto_mode: moderate
+  min_red_days: 1
+LowVolDividendStrategy:
+  j_buy_threshold: 8
+  j_sell_threshold: 80
+  max_volatility: 35
+  min_weekly_bars: 50
+SingleNeedleStrategy:
+  N1: 5
+  N2: 60
+  enable_b2: true
+  enable_cross_red: true
+  enable_cross_yellow: true
+  enable_under30: true
+  enable_zero: false
+  macd:
+    enabled: true
+    fast: 12
+    signal: 9
+    signal_lookback: 21
+    slow: 26
+    veto_mode: moderate
+
+LowVolTrendStrategy:
+  # 4/3/3 桶的「低波红利/中风险」袖套：低波 + 长期趋势 + 绝对动量
+  ma_long: 200
+  mom_days: 120
+  vol_days: 120
+  amount_days: 20
+  max_vol: 0.30
+  min_amount: 30000000
+  min_price: 2.0
+
+PolicyLeaderStrategy:
+  # 4/3/3 桶的「政策扶持行业龙头」袖套
+  # mode=proxy 是行业数据不可得时的代理口径，不是政策行业验证结果
+  ma_long: 200
+  mom_days: 120
+  vol_days: 120
+  amount_days: 20
+  min_vol: 0.30
+  max_vol: 0.70
+  min_cap: 10000000000
+  min_amount: 50000000
+  min_price: 2.0
+  mode: proxy
+  industries:
+    - 电子
+    - 半导体
+    - 电力设备
+    - 国防军工
+    - 计算机
+    - 通信
+    - 机械设备
+    - 医药生物
+    - 有色金属
+    - 基础化工

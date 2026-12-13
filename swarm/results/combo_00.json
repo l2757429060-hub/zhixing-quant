@@ -1,0 +1,96 @@
+{
+  "batch_id": 0,
+  "combo_name": "strategy_combos",
+  "results": [
+    {
+      "sharpe": 1.18,
+      "return_pct": 18.64,
+      "trades": 249,
+      "max_drawdown": "-9.48%",
+      "by_strategy": {
+        "碗口反弹策略": {
+          "trades": 208,
+          "win_rate": 40.9,
+          "total_pnl_pct": 317.7
+        },
+        "砖型图策略": {
+          "trades": 41,
+          "win_rate": 43.9,
+          "total_pnl_pct": 75.8
+        }
+      },
+      "resonance_count": 0,
+      "co_signal_count": 0,
+      "elapsed_sec": 126.6,
+      "combo_params": {
+        "b1_resonance": true,
+        "_label": "B1_BrickChart:b1_resonance=True",
+        "_strategies": [
+          "BowlReboundStrategy",
+          "BrickChartStrategy"
+        ],
+        "_combo_name": "B1_BrickChart"
+      },
+      "combo_idx": 2,
+      "combo_label": "B1_BrickChart:b1_resonance=True"
+    },
+    {
+      "sharpe": 1.18,
+      "return_pct": 18.64,
+      "trades": 249,
+      "max_drawdown": "-9.48%",
+      "by_strategy": {
+        "碗口反弹策略": {
+          "trades": 208,
+          "win_rate": 40.9,
+          "total_pnl_pct": 317.7
+        },
+        "砖型图策略": {
+          "trades": 41,
+          "win_rate": 43.9,
+          "total_pnl_pct": 75.8
+        }
+      },
+      "resonance_count": 0,
+      "co_signal_count": 0,
+      "elapsed_sec": 118.6,
+      "combo_params": {
+        "b1_resonance": false,
+        "_label": "B1_BrickChart:b1_resonance=False",
+        "_strategies": [
+          "BowlReboundStrategy",
+          "BrickChartStrategy"
+        ],
+        "_combo_name": "B1_BrickChart"
+      },
+      "combo_idx": 3,
+      "combo_label": "B1_BrickChart:b1_resonance=False"
+    },
+    {
+      "sharpe": 0.56,
+      "return_pct": 7.63,
+      "trades": 235,
+      "max_drawdown": "-12.24%",
+      "by_strategy": {
+        "碗口反弹策略": {
+          "trades": 235,
+          "win_rate": 38.3,
+          "total_pnl_pct": 204.0
+        }
+      },
+      "resonance_count": 0,
+      "co_signal_count": 0,
+      "elapsed_sec": 51.8,
+      "combo_params": {
+        "_marker": "baseline",
+        "_label": "B1_baseline:_marker=baseline",
+        "_strategies": [
+          "BowlReboundStrategy"
+        ],
+        "_combo_name": "B1_baseline"
+      },
+      "combo_idx": 1,
+      "combo_label": "B1_baseline:_marker=baseline"
+    }
+  ]
+}

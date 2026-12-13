@@ -1,0 +1,77 @@
+{
+  "exp_id": "e01_score_ema",
+  "base": "v1",
+  "generated_at": "2026-12-07T13:59:08",
+  "source_commit": "bee1f5d",
+  "files": {
+    "__init__.py": {
+      "sha256": "fa852859c99a20cf212a38e9e1f005bcbe5682be06d722d57306d6aadb6226b3"
+    },
+    "alpha_search.py": {
+      "sha256": "dc1b3133f9ac204e5282af6bc9cb4e8ea64dedeb0c571861acdc99523a7ac863"
+    },
+    "b1_reference.py": {
+      "sha256": "5bdf918c1150fbf656b837a097dcc0dd91b11ad9da8f745605aa3b9f8661d689"
+    },
+    "base_strategy.py": {
+      "sha256": "ad8e39eea732ee4090b12fef8252d0b2d71e2f19234779a06a4da5336ac118ba"
+    },
+    "bowl_rebound.py": {
+      "sha256": "062d0c3bcfcf96905ba78d2db209c8e5b8145254402ae1c2672db7039ccca497"
+    },
+    "bowl_rebound_optimized.py": {
+      "sha256": "16b3e997c4f13cf025f1d45f14e597c7b8d3f5caf34bdc0c55165c3bc749e43a"
+    },
+    "brick_chart.py": {
+      "sha256": "5c6fc25cd0e67b3c491af3ecd0eb66bb63e6bd4991137e2dff9c370827cfed40"
+    },
+    "bucket_portfolio.py": {
+      "sha256": "18cf816c52ac15fed9c52657556c7365e36845daefc701f4dedc424c529fddd5"
+    },
+    "calibration.py": {
+      "sha256": "5b50617f4d93f4caf2233d8109cb6f104cdc1ed6a39f19abf1cd0ba72e6ed243"
+    },
+    "consensus.py": {
+      "sha256": "c24fd267e305ad80f7dd44a4375309a02a889b27fbe77a98ba42e7d699314d5c"
+    },
+    "dual_ma.py": {
+      "sha256": "f4a6aad2f0351858859949f3ac416de274b7afa67480d281f65be7e49730e5fc"
+    },
+    "eval_loop.py": {
+      "sha256": "11da4b4653691926fcbe0ac861d224ee1a09e9ad62880b94950a761cd1e966c7"
+    },
+    "lowvol_dividend.py": {
+      "sha256": "bf319b3e14a09a72893f7fd6c4674fa86c6a420819b82c10456da2aa0e12e6f8"
+    },
+    "param_optimizer.py": {
+      "sha256": "bb67bc93620ddb2236db527b79240bf84a31d6e34d159906d83cb236a610d8fe"
+    },
+    "param_tuner.py": {
+      "sha256": "21f8d70bc88e7347d7e27ecdd1c56e11a17970869a8213e806e7e80cf6e7cc6d"
+    },
+    "pattern_config.py": {
+      "sha256": "ad99960169e3d210070a3bf307a58e560416c848cecdaeb6911fdb4fce42df18"
+    },
+    "pattern_feature_extractor.py": {
+      "sha256": "2089dacbb7b620d859a6329fa8d18feafb6d247d8553e6b0bb15c77e278d7471"
+    },
+    "pattern_library.py": {
+      "sha256": "195f91200316af8ae22f8f7707f975e39cfd7f296235ad8ba7161ac3ea92f519"
+    },
+    "pattern_matcher.py": {
+      "sha256": "668d189b95ad41c3162f82c0726785e22ad3a8bbf77be756aa8e39c55469ae5e"
+    },
+    "ranking_validation.py": {
+      "sha256": "48329249afc7b9d59f13f241b366610fd0beabec801f1ad951a9a7c1edf0b2ab"
+    },
+    "single_needle.py": {
+      "sha256": "1d86b9bb728fcec33e5c2e439aacc46485dc14cdb649314ca7c2921f952fee73"
+    },
+    "strategy_registry.py": {
+      "sha256": "037b5b246b80ef73de83876bea0e4b9a117696d1541f2972492b70c3cd158b07"
+    },
+    "walkforward.py": {
+      "sha256": "4bc85c694356dc9a006050294a65cfe4466cf76d20b94d1aefd7b547fd4df0d8"
+    }
+  }
+}

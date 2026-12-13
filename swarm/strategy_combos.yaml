@@ -1,0 +1,34 @@
+# 策略组合测试 — Phase 3 回测参数
+# YAML baseline 自动加载最优参数
+
+combos:
+  - name: B1_baseline
+    strategies: [BowlReboundStrategy]
+    description: "B1单独基线"
+    params:
+      _marker: [baseline]
+
+  - name: B1_BrickChart
+    strategies: [BowlReboundStrategy, BrickChartStrategy]
+    description: "B1+砖型图共振"
+    params:
+      b1_resonance: [true, false]
+
+  - name: B1_B2
+    strategies: [BowlReboundStrategy, SingleNeedleStrategy]
+    description: "B1+B2共振"
+    params:
+      b1_resonance: [true, false]
+
+  - name: B1_LowVol_tilt
+    strategies: [BowlReboundStrategy, LowVolDividendStrategy]
+    description: "B1+低波红利 仓位倾斜"
+    params:
+      tilt: [bull, neutral, bear]
+      # bull: B1仓位×1.5 低波×0.5 | neutral: 各×1.0 | bear: B1×0.5 低波×1.5
+
+  - name: B1_Brick_B2
+    strategies: [BowlReboundStrategy, BrickChartStrategy, SingleNeedleStrategy]
+    description: "B1+砖型图+B2"
+    params:
+      b1_resonance: [true, false]

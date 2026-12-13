@@ -1,0 +1,180 @@
+{
+  "strategy": "BowlReboundStrategy",
+  "date_range": {
+    "start": "2024-01-01",
+    "end": "2025-05-14"
+  },
+  "total_combos": 1536,
+  "top10": [
+    {
+      "sharpe": 0.89,
+      "return_pct": 15.21,
+      "trades": 340,
+      "max_drawdown": "-11.84%",
+      "params": {
+        "J_VAL": 5,
+        "M": 40,
+        "N": 2.0,
+        "short_pct": 2,
+        "duokong_pct": 3
+      },
+      "hold_days": 10,
+      "take_profit": 0.15,
+      "stop_loss": -0.05,
+      "_batch_id": 3
+    },
+    {
+      "sharpe": 0.89,
+      "return_pct": 15.21,
+      "trades": 340,
+      "max_drawdown": "-11.84%",
+      "params": {
+        "J_VAL": 5,
+        "M": 40,
+        "N": 2.0,
+        "short_pct": 2,
+        "duokong_pct": 5
+      },
+      "hold_days": 10,
+      "take_profit": 0.15,
+      "stop_loss": -0.05,
+      "_batch_id": 3
+    },
+    {
+      "sharpe": 0.89,
+      "return_pct": 15.21,
+      "trades": 340,
+      "max_drawdown": "-11.84%",
+      "params": {
+        "J_VAL": 5,
+        "M": 40,
+        "N": 2.0,
+        "short_pct": 2,
+        "duokong_pct": 7
+      },
+      "hold_days": 10,
+      "take_profit": 0.15,
+      "stop_loss": -0.05,
+      "_batch_id": 3
+    },
+    {
+      "sharpe": 0.89,
+      "return_pct": 15.21,
+      "trades": 340,
+      "max_drawdown": "-11.84%",
+      "params": {
+        "J_VAL": 5,
+        "M": 40,
+        "N": 2.0,
+        "short_pct": 2,
+        "duokong_pct": 10
+      },
+      "hold_days": 10,
+      "take_profit": 0.15,
+      "stop_loss": -0.05,
+      "_batch_id": 3
+    },
+    {
+      "sharpe": 0.89,
+      "return_pct": 15.21,
+      "trades": 340,
+      "max_drawdown": "-11.84%",
+      "params": {
+        "J_VAL": 5,
+        "M": 40,
+        "N": 2.0,
+        "short_pct": 3,
+        "duokong_pct": 3
+      },
+      "hold_days": 10,
+      "take_profit": 0.15,
+      "stop_loss": -0.05,
+      "_batch_id": 3
+    },
+    {
+      "sharpe": 0.89,
+      "return_pct": 15.21,
+      "trades": 340,
+      "max_drawdown": "-11.84%",
+      "params": {
+        "J_VAL": 5,
+        "M": 40,
+        "N": 2.0,
+        "short_pct": 3,
+        "duokong_pct": 5
+      },
+      "hold_days": 10,
+      "take_profit": 0.15,
+      "stop_loss": -0.05,
+      "_batch_id": 3
+    },
+    {
+      "sharpe": 0.89,
+      "return_pct": 15.21,
+      "trades": 340,
+      "max_drawdown": "-11.84%",
+      "params": {
+        "J_VAL": 5,
+        "M": 40,
+        "N": 2.0,
+        "short_pct": 3,
+        "duokong_pct": 7
+      },
+      "hold_days": 10,
+      "take_profit": 0.15,
+      "stop_loss": -0.05,
+      "_batch_id": 3
+    },
+    {
+      "sharpe": 0.89,
+      "return_pct": 15.21,
+      "trades": 340,
+      "max_drawdown": "-11.84%",
+      "params": {
+        "J_VAL": 5,
+        "M": 40,
+        "N": 2.0,
+        "short_pct": 3,
+        "duokong_pct": 10
+      },
+      "hold_days": 10,
+      "take_profit": 0.15,
+      "stop_loss": -0.05,
+      "_batch_id": 3
+    },
+    {
+      "sharpe": 0.89,
+      "return_pct": 15.21,
+      "trades": 340,
+      "max_drawdown": "-11.84%",
+      "params": {
+        "J_VAL": 5,
+        "M": 40,
+        "N": 2.0,
+        "short_pct": 4,
+        "duokong_pct": 3
+      },
+      "hold_days": 10,
+      "take_profit": 0.15,
+      "stop_loss": -0.05,
+      "_batch_id": 3
+    },
+    {
+      "sharpe": 0.89,
+      "return_pct": 15.21,
+      "trades": 340,
+      "max_drawdown": "-11.84%",
+      "params": {
+        "J_VAL": 5,
+        "M": 40,
+        "N": 2.0,
+        "short_pct": 4,
+        "duokong_pct": 5
+      },
+      "hold_days": 10,
+      "take_profit": 0.15,
+      "stop_loss": -0.05,
+      "_batch_id": 3
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+# AutoExplorer 配置 — 自适应因子网格搜索
+#
+# 三阶段探索:
+#   phase1: 粗网格 → 锁定有影响力的参数和大致区间
+#   phase2: 细网格 → 在 phase1 TopN 附近细化最优值
+#   phase3: 策略组合 → 跨策略信号共振测试
+#
+# 用法:
+#   .venv/Scripts/python swarm/auto_explorer.py BowlReboundStrategy
+#   .venv/Scripts/python swarm/auto_explorer.py --all          # 探索所有策略
+#   .venv/Scripts/python swarm/auto_explorer.py --quick        # 仅 phase1 (快速模式)
+
+global:
+  date_range: "2024-01-01,2025-05-14"
+  target_metric: sharpe           # sharpe | return | profit_factor
+  top_n_refine: 3                 # phase1 TopN 进入 phase2 细化
+  min_impact_threshold: 0.10      # 参数影响力阈值 (均值差异<阈值→标记为中性)
+  auto_update_configs: true       # 自动更新 strategy_params.yaml
+  auto_generate_changelog: true   # 自动追加 reports/CHANGELOG.md
+  swarm_mode: auto                # auto | <N> workers
+
+# Phase 1: 粗网格 — 各参数取 3-4 个代表值
+phase1:
+  enabled: true
+  # 覆盖 param_grids.yaml 的值范围，这里只定义"粗化倍数"
+  # 如果 param_grids.yaml 有 6 个值，粗化后取首/中/尾 3 个
+  coarse_factor: 2               # 每隔 N 个取值 (1=全取, 2=隔1取1)
+  per_prefix: 20                  # 粗网格用较少样本
+  description: "粗网格扫描 — 识别哪些参数真正影响Sharpe"
+
+# Phase 2: 细网格 — 围绕 TopN 最优值的邻域细化
+phase2:
+  enabled: true
+  refine_radius_pct: 0.30        # 最优值 ±30% 范围内细化
+  refine_steps: 5                 # 细化步数
+  per_prefix: 40                  # 细网格用全量样本
+  description: "细网格扫描 — 在最优值附近精确定位"
+
+# Phase 3: 策略组合 — 跨策略信号交互
+phase3:
+  enabled: true
+  strategies:                     # 参与组合的策略
+    - BowlReboundStrategy
+    - BrickChartStrategy
+    - SingleNeedleStrategy
+    - LowVolDividendStrategy
+  combo_rules:                    # 组合规则定义 (见 strategy_combos.yaml)
+    - resonance                   # B1确认B2/砖型图 → 转B1持仓
+    - co_signal                   # 多策略同时出信号 → 加仓或重仓
+    - rotation                    # 策略轮动: 不同市况切不同策略
+  per_prefix: 30
+  description: "策略组合测试 — 跨策略共振/轮动效果"

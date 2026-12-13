@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "global": {
+    "daily_cap": 1500,
+    "note": "全通道合计的软上限，超了只告警不停派"
+  },
+  "channels": [
+    {
+      "id": "doubao:main",
+      "platform": "doubao",
+      "account": "main",
+      "device": "local",
+      "caps": [
+        "write",
+        "shell",
+        "long"
+      ],
+      "cost": 1.0,
+      "daily_cap": 500,
+      "enabled": false,
+      "priority": 10,
+      "note": "主号，订阅额度内最便宜"
+    },
+    {
+      "id": "doubao:backup",
+      "platform": "doubao",
+      "account": "backup",
+      "device": "local",
+      "caps": [
+        "write",
+        "shell",
+        "long"
+      ],
+      "cost": 1.0,
+      "daily_cap": 500,
+      "enabled": false,
+      "priority": 11,
+      "note": "换号后启用；同一时刻只有一个是活跃登录态"
+    },
+    {
+      "id": "dsh:main",
+      "platform": "dsh",
+      "account": "main",
+      "device": "local",
+      "caps": [
+        "write",
+        "shell",
+        "long"
+      ],
+      "cost": 1.3,
+      "daily_cap": 400,
+      "enabled": true,
+      "priority": 20,
+      "note": "DeepSeek 按量计费，作二线",
+      "paused": true,
+      "paused_at": "2026-12-08T07:59:31"
+    },
+    {
+      "id": "qwen:main",
+      "platform": "qwen",
+      "account": "main",
+      "device": "local",
+      "caps": [
+        "write"
+      ],
+      "cost": 0.8,
+      "daily_cap": 300,
+      "enabled": false,
+      "priority": 30,
+      "note": "阿里免费额度，参数兼容性待验"
+    },
+    {
+      "id": "codebuddy:main",
+      "platform": "codebuddy",
+      "account": "main",
+      "device": "local",
+      "caps": [
+        "write",
+        "shell"
+      ],
+      "cost": 0.9,
+      "daily_cap": 300,
+      "enabled": false,
+      "priority": 40,
+      "note": "腾讯，未安装"
+    }
+  ]
+}

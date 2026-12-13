@@ -1,0 +1,79 @@
+{═══════════════════════════════════════════════}
+{ B1 暴利反弹 — 信号线（副图）                 }
+{ 一条线 + 买卖点，盯盘专用                     }
+{═══════════════════════════════════════════════}
+
+{ ── 知行双线（内部计算） ── }
+SHORT_RAW := EMA(EMA(CLOSE, 10), 10);
+BB_RAW := (MA(CLOSE, 14) + MA(CLOSE, 28) + MA(CLOSE, 57) + MA(CLOSE, 114)) / 4;
+IN_BOWL := CLOSE >= BB_RAW AND CLOSE <= SHORT_RAW;
+NEAR_DUOKONG := CLOSE >= BB_RAW AND CLOSE <= BB_RAW * 1.05;
+NEAR_SHORT := CLOSE <= SHORT_RAW AND CLOSE >= SHORT_RAW * 0.97;
+BOWL_ZONE := IN_BOWL OR NEAR_DUOKONG OR NEAR_SHORT;
+
+{ ── 成交量 ── }
+VOL_RATIO := VOL / REF(VOL, 1);
+PRIOR_AVG := REF(MA(VOL, 5), 1);
+KEY_CANDLE := VOL_RATIO >= 3 AND CLOSE > OPEN AND VOL >= PRIOR_AVG * 1.5;
+HAS_KEY := EXIST(KEY_CANDLE, 20);  { 全组合最优: M=20 N=3.0 }
+
+{ ── KDJ ── }
+RSV := (CLOSE - LLV(LOW, 9)) / (HHV(HIGH, 9) - LLV(LOW, 9)) * 100;
+K_VAL := SMA(RSV, 3, 1);
+D_VAL := SMA(K_VAL, 3, 1);
+J_VAL := 3 * K_VAL - 2 * D_VAL;
+
+{ ── MACD ── }
+DIF := EMA(CLOSE, 12) - EMA(CLOSE, 26);
+DEA := EMA(DIF, 9);
+
+MACD_OK := DIF > 0;
+MACD_DEEP := DIF < 0 AND J_VAL < -10 AND IN_BOWL;
+MACD_CAUTIOUS := DIF < 0 AND J_VAL < 10 AND (CROSS(K_VAL, D_VAL) OR REF(CROSS(K_VAL, D_VAL), 1) OR REF(CROSS(K_VAL, D_VAL), 2));
+MACD_VETO := DIF < 0 AND J_VAL > 20;
+
+{ DIF危险 v2: 仅零下+J>0时否决 }
+DIF_DECLINE := DIF < REF(DIF, 1) AND REF(DIF, 1) < REF(DIF, 2);
+DIF_FADE := DIF < HHV(DIF, 20) * 0.3 AND HHV(DIF, 20) > 0.5;
+DIF_DANGER := DIF_DECLINE AND DIF_FADE AND DIF < 0 AND J_VAL > 0;
+
+{ ── B1 买卖信号 ── }
+B1_BUY := BOWL_ZONE
+          AND HAS_KEY
+          AND (MACD_OK OR MACD_DEEP OR MACD_CAUTIOUS)
+          AND NOT(MACD_VETO)
+          AND NOT(DIF_DANGER);
+
+B1_SELL := CROSS(BB_RAW, CLOSE) OR CROSS(SHORT_RAW, CLOSE);
+
+{ ═══════════════════════════════════════════ }
+{     一条信号线：碗口中线平滑                  }
+{ ═══════════════════════════════════════════ }
+MID := (SHORT_RAW + BB_RAW) / 2;
+B1_LINE: EMA(MID, 5), LINETHICK2, COLORWHITE;
+
+{ 趋势向上 → 红色，趋势向下 → 绿色 }
+IF(B1_LINE > REF(B1_LINE, 1), B1_LINE, DRAWNULL), COLORRED, LINETHICK2;
+IF(B1_LINE <= REF(B1_LINE, 1), B1_LINE, DRAWNULL), COLORGREEN, LINETHICK2;
+
+{ ═══════════════════════════════════════════ }
+{     买卖点标注                               }
+{ ═══════════════════════════════════════════ }
+{ 买点 — 线上方红箭头 }
+DRAWICON(B1_BUY, B1_LINE * 0.98, 1);
+DRAWTEXT(B1_BUY, B1_LINE * 0.96, '买'), COLORMAGENTA;
+
+{ 卖点 — 线下方绿箭头 }
+DRAWICON(B1_SELL, B1_LINE * 1.02, 2);
+DRAWTEXT(B1_SELL, B1_LINE * 1.04, '卖'), COLORGREEN;
+
+{ ═══════════════════════════════════════════ }
+{     右下角：当前状态                         }
+{ ═══════════════════════════════════════════ }
+DRAWTEXT_FIX(ISLASTBAR, 0.00, 0.00, 0, 'B1信号线'), COLORYELLOW;
+DRAWTEXT_FIX(ISLASTBAR, 0.00, 0.06, 0, 'DIF:'), COLORWHITE;
+DRAWTEXT_FIX(ISLASTBAR, 0.04, 0.06, 0, CON2STR(DIF, 2)), COLORMAGENTA;
+DRAWTEXT_FIX(ISLASTBAR, 0.12, 0.06, 0, 'J:'), COLORWHITE;
+DRAWTEXT_FIX(ISLASTBAR, 0.15, 0.06, 0, CON2STR(J_VAL, 1)), COLORCYAN;
+DRAWTEXT_FIX(ISLASTBAR, 0.00, 0.12, 0, '线值:'), COLORWHITE;
+DRAWTEXT_FIX(ISLASTBAR, 0.04, 0.12, 0, CON2STR(B1_LINE, 2)), COLORYELLOW;

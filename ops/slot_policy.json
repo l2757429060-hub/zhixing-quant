@@ -1,0 +1,30 @@
+{
+  "version": 2,
+  "max_parallel": 8,
+  "lanes": {
+    "orchestrate": 1,
+    "research": 2,
+    "ops": 1,
+    "data": 1,
+    "audit": 1,
+    "docs": 1
+  },
+  "elastic": 1,
+  "elastic_priority": [
+    "research",
+    "ops",
+    "data",
+    "audit",
+    "docs"
+  ],
+  "elastic_default": "research",
+  "orchestrate_hold_timeout_s": 3600,
+  "round_max_duration_s": 3600,
+  "round_close_timeout_s": 7200,
+  "require_goal_review": true,
+  "submit_sla_min": 30,
+  "submit_urgent_min": 20,
+  "drain_timeout_s": 900,
+  "start_timeout_s": 120,
+  "note": "车道全开：1 统筹 + 2 研究 + 1 运维 + 1 数据 + 1 审计 + 1 文档，另留 1 路弹性（合计 8 路）"
+}

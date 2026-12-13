@@ -1,0 +1,11 @@
+# Qwen 小模型领域特调环境（独立于 .venv / .venv-torch）
+# 先按 README 安装 CUDA 版 torch，再安装以下依赖。
+torch==2.11.0+cu128
+transformers>=5.25
+peft>=0.22
+bitsandbytes>=0.50
+accelerate>=1.0
+datasets>=3.0
+huggingface_hub>=0.30
+safetensors>=0.4
+sentencepiece>=0.2

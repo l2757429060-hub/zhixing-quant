@@ -1,0 +1,67 @@
+{
+  "batch_id": 0,
+  "total_batches": 1,
+  "strategy": "BowlReboundStrategy",
+  "scan_group": "shrink_days",
+  "param_names": [
+    "prior_shrink_days"
+  ],
+  "param_descriptions": {
+    "prior_shrink_days": "缩量确认天数"
+  },
+  "features": {
+    "volume_surge": true,
+    "macd_filter": true,
+    "trend_check": true,
+    "j_check": true,
+    "category_filter": false,
+    "max_vol_filter": false
+  },
+  "combos": [
+    {
+      "prior_shrink_days": 3,
+      "_label": "shrink=3"
+    },
+    {
+      "prior_shrink_days": 5,
+      "_label": "shrink=5"
+    },
+    {
+      "prior_shrink_days": 7,
+      "_label": "shrink=7"
+    },
+    {
+      "prior_shrink_days": 10,
+      "_label": "shrink=10"
+    },
+    {
+      "prior_shrink_days": 15,
+      "_label": "shrink=15"
+    }
+  ],
+  "combo_count": 5,
+  "total_combos": 5,
+  "date_range": {
+    "start": "2024-01-01",
+    "end": "2025-05-14",
+    "oos_start": "2025-01-01"
+  },
+  "engine_params": {
+    "initial_cash": 1000000,
+    "max_positions": 10,
+    "position_size": 0.1,
+    "hold_days": 20,
+    "take_profit": 0.15,
+    "stop_loss": -0.05
+  },
+  "sample_config": {
+    "prefixes": [
+      "00",
+      "30",
+      "60",
+      "68"
+    ],
+    "per_prefix": 30,
+    "seed": 42
+  }
+}

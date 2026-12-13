@@ -1,0 +1,28 @@
+# 综合评分权重配置
+# 综合分 = AI置信度 * ai_confidence + 新闻加分/50*100 * news_policy + B1相似度 * b1_similarity
+
+composite_weights:
+  ai_confidence: 0.60
+  news_policy: 0.25
+  b1_similarity: 0.15
+
+# 新闻源权重
+source_weights:
+  央视财经: 10
+  央视新闻: 10
+  财联社: 5
+  新浪财经: 1
+  东方财富: 1
+
+# 新闻加分计算
+news_bonus:
+  max_total: 50
+  per_weight_multiplier: 5    # 最高权重新闻 * multiplier
+  per_item_extra: 2           # 每条额外新闻 +2
+  max_item_extra: 5           # 最多计5条
+
+# AI 语义匹配
+ai_matching:
+  enabled: true
+  max_news: 40                # 传给AI分类的最大新闻数
+  min_stocks: 3               # 低于此数使用关键词匹配

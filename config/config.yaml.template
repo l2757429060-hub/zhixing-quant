@@ -1,0 +1,113 @@
+# ============================================
+# A股量化选股系统 - 配置文件模板
+# ============================================
+# 使用说明：
+# 1. 复制此文件为 config.yaml
+# 2. 填入你的钉钉机器人配置（或使用环境变量 DINGTALK_WEBHOOK_URL / DINGTALK_SECRET）
+# 3. DeepSeek API Key 使用环境变量 DEEPSEEK_API_KEY 或 ai_selector/api_key.txt
+# 4. 不要提交 config.yaml 到 Git 仓库（已加入 .gitignore）
+
+data_dir: data
+
+# 数据源选择: "tdx" (通达信协议直连) 或 "akshare" (网络爬虫)
+data_source: tdx
+
+# 钉钉机器人（环境变量 DINGTALK_WEBHOOK_URL / DINGTALK_SECRET 优先）
+dingtalk:
+  webhook_url: "https://oapi.dingtalk.com/robot/send?access_token=YOUR_TOKEN_HERE"
+  secret: "YOUR_SECRET_HERE"
+
+# 通知通道: "wechat"（默认，ClawBot 子进程桥）或 "dingtalk"
+# 也可用环境变量 NOTIFY_CHANNEL 临时覆盖
+notify:
+  channel: wechat
+
+# 微信 ClawBot 桥（独立 venv，避免 httpx 版本冲突）
+wechat:
+  bridge_dir: "D:\\Tools\\wechat-bridge"
+  python_exe: ""   # 留空则用 <bridge_dir>\.venv\Scripts\python.exe
+  timeout: 180
+
+schedule:
+  time: "17:00"
+
+update:
+  lookback_days: 10
+  skip_failed: true
+
+# ============================================
+# 多源数据信号层 (默认关闭)
+# ============================================
+data_sources:
+  enabled: false
+  cache_dir: "data/signal_cache"
+
+  northbound:
+    cache_ttl_hours: 4
+    bullish_threshold: 20
+    bearish_threshold: -15
+
+  hot_stocks:
+    top_n: 100
+    ttl_hours: 4
+
+  dragon_tiger:
+    lookback_days: 30
+    min_net_buy_wan: 1000
+
+  lockup_expiry:
+    lookahead_days: 30
+    high_alert_ratio: 5.0
+
+  signal_boost:
+    hot_stock_weight: 30
+    northbound_buy_weight: 25
+    northbound_sell_weight: -25
+    fund_inflow_weight: 10
+    dragon_tiger_weight: 20
+    lockup_penalty: -20
+
+# ============================================
+# LLM 接入层
+# ============================================
+llm:
+  provider: local
+  local:
+    base_url: "http://127.0.0.1:8081/v1"
+    model: "qwen4"
+    timeout: 300
+    max_tokens: 4000
+  # 特调 4B 小模型任务路由；服务未启动时不要打开 qwen_tuning.enabled
+  tasks:
+    kb_qa:
+      provider: local
+      base_url: "http://127.0.0.1:8082/v1"
+      model: "qwen35-4b-lora"
+      timeout: 120
+      max_tokens: 900
+    announcement_extract:
+      provider: local
+      base_url: "http://127.0.0.1:8082/v1"
+      model: "qwen35-4b-lora"
+      timeout: 120
+      max_tokens: 600
+    ai_review:
+      provider: local
+      base_url: "http://127.0.0.1:8082/v1"
+      model: "qwen35-4b-lora"
+      timeout: 120
+      max_tokens: 400
+    factor_expr:
+      provider: local
+      base_url: "http://127.0.0.1:8082/v1"
+      model: "qwen35-4b-lora"
+      timeout: 120
+      max_tokens: 600
+
+qwen_tuning:
+  enabled: false
+  tasks:
+    - kb_qa
+    - announcement_extract
+    - ai_review
+    - factor_expr
