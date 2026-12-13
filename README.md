@@ -6,6 +6,21 @@ A股量化选股与策略研究系统，提供多源行情、共享技术指标�
 
 > 开源版本：2026-12-13，从私有开发仓库导出代码与文档快照（不含内部运维日志、行情数据与第三方参考资料）。功能基线 2026-12-08。代码基线 v3.31（含独立样本外评测），文档同步 2026-12-08。当前定位为研究与模拟观察平台，部分入口尚未统一；实现边界见下文。历史收益和案例相似度不构成策略有效性证明。
 
+## 系统架构
+
+![知行量化系统架构](docs/system-architecture.png)
+
+读法：**中间一条是每天跑的主线，上面是入口，下面是它依赖的数据，右侧是产物，最底下一层是日志怎么追。**
+
+- **① 入口层**：`main.py`（CLI：`init` / `run`）、`daily_pipeline.py`（盘后一键：更新→选股→模拟→通知）、`webui/gateway.py`（网页与对话入口，127.0.0.1:8090）最终都收敛到 `run_selection()`。
+- **② 编排与门禁**：`prepare_selection` 先增量更新日线，再过 `DataQualityChecker` 与 0AMV 择时，最后按原版数据决定 B1 是否允许出手。任一环失败直接阻断整轮选股，不带着脏数据往下跑。
+- **③ 流水线（八阶段）**：DataLoad → Indicator → Strategy → Pattern → Signal → AIReview → Score → Output。单阶段异常只写进 errors 并继续，所以"流水线跑完"不等于"每个阶段都成功"。
+- **④ 数据层**：`DataContext` 是选股侧的统一供数门面；`TdxFetcher / AkshareFetcher` 负责增量抓取与失败回退，`CSVManager` 落盘为 `data/<前缀>/<代码>.csv`（唯一落盘格式）；`SharedIndicators` 复用指标缓存；0AMV 原始缓存与 B1 案例库是两路独立数据。
+- **⑤ 产物与旁路**：选股报告（JSON + Markdown）、按时间戳归档的 `selections/`、B1 前向观察账本、钉钉/微信通知、独立模拟账户、事件回测引擎；跨智能体检查点属辅助路径，不是选股必经环节。
+- **⑥ 可观测性**：`utils/logger.py` 三通道（app.log / events.jsonl / 控制台）用 `run_id` 串起主进程与子进程，`utils/run_report.py` 按 run 汇总阶段耗时、模型调用、门禁结果与错误。
+
+图由 `scripts/draw_architecture.py` 生成，改动结构后重跑即可：`python scripts/draw_architecture.py`。更细的调用顺序、门禁判定与各层实现边界见[系统架构文档](docs/系统架构.md)。
+
 ## 文档导航
 
 - [文档索引](docs/README.md)：全部文档的范围、维护时机与最近核对状态。
@@ -25,7 +40,7 @@ A股量化选股与策略研究系统，提供多源行情、共享技术指标�
 - [原版 0AMV 择时接入](docs/原版0AMV择时接入.md)：数据来源与择时规则。
 - [跨智能体接续](docs/跨智能体接续.md)：检查点与修改记录。
 - [特调模型路线](docs/特调模型路线.md)：4B QLoRA 的目标函数、数据政策与发布门禁。
-- [版本日志](CHANGELOG.md)、失效预案手册（`reports/incident_playbook_*.md`，未随开源仓库提供）；智能体变更日志由 hook 生成在 `reports/agent_change_log.md`（运行时文件，不入库）。
+- 版本日志与失效预案手册未随开源快照提供（`reports/incident_playbook_*.md`）；智能体变更日志由 hook 生成在 `reports/agent_change_log.md`（运行时文件，不入库）。
 
 ## 当前能力
 
