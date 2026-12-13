@@ -1,5 +1,7 @@
 # 知行量化 · zhixing-quant
 
+[![PyPI](https://img.shields.io/badge/PyPI-zhixing--quant-3775A9)](https://pypi.org/project/zhixing-quant/) [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
 > A股量化选股与策略研究系统。**仅供研究与学习，不构成任何投资建议，不承诺任何收益。**
 
 A股量化选股与策略研究系统，提供多源行情、共享技术指标、策略筛选、原版0AMV择时、事件回测、AI辅助分析及研究归档。
@@ -57,6 +59,18 @@ A股量化选股与策略研究系统，提供多源行情、共享技术指标�
 ## 快速开始
 
 以下命令在项目根目录的PowerShell运行。项目通过[.python-version](.python-version)指定Python 3.14.4，所有项目命令使用本地 `.venv`。
+
+### 0. 从 PyPI 安装（可选）
+
+已发布为 [zhixing-quant](https://pypi.org/project/zhixing-quant/) 3.31.0：
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\pip install zhixing-quant
+.\.venv\Scripts\zhixing-quant --help
+```
+
+包内声明了完整运行依赖（pandas、akshare、scipy、Flask 等 68 项固定版本），首次安装体积较大；只做研究复现时仍建议用下面的源码方式。
 
 ### 1. 准备环境
 
