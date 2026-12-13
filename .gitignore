@@ -220,3 +220,9 @@ ai_selector/references/**
 # 本机路径配置（使用 ops/paths.example.json）
 ops/paths.json
 ops/collab_devices.json
+# 打包产物
+dist/
+build/
+*.egg-info/
+*.whl
+*.tar.gz
